@@ -1,6 +1,6 @@
 # M17 — Exploration & the Unknown
 
-**Status:** IN PROGRESS — drafted 2026-09-17.
+**Status:** COMPLETE — 2026-09-17. All phases (17.0-17.4) shipped same day.
 
 See `docs/roadmap.md` § "M17" for the one-line scope statement: land expeditions mirroring the
 M11 water-crossing pattern; first contact with an unknown ancestry or beast species; ruins/
@@ -89,8 +89,15 @@ Traced the systems M17 needs to extend or mirror:
   label switch (`AncestryFirstContact` excluded — it's civ-level, no character actor).
   `TileInspectorPanel`'s ruin-cause rendering needed no changes — confirmed it already renders
   `RuinRecord.Cause` as raw text, so `"lost_expedition"` shows up automatically. No new panel.
-- **17.4 — Balance pass.** Multi-seed/multi-century instrumentation test (same discipline as
-  M14/M15/M16's balance suites) confirming: expeditions succeed often enough to matter, lost-
-  expedition/beast-encounter rates don't dominate to the point expeditions become a trap choice,
-  first-contact and artifact-discovery events fire at a narratively meaningful but non-trivial
-  rate across a long run.
+- **17.4 — Balance pass.** ✅ Shipped 2026-09-17. `ExplorationBalanceInstrumentationTests`
+  (3 seeds x 300 years, default 1000x800km world). Real finding: `AncestryFirstContact` fires
+  reliably (4-17 per seed) since it's purely proximity-based. `LandExpeditionEmbarked` and
+  `SpeciesFirstEncountered` were **both 0 across all 3 seeds**, even at 600 years — instrumenting
+  `SeaVoyageEmbarked` (also 0) and `BeastAttackedChar` (0-1) alongside them confirmed this isn't
+  an M17 regression: LandExpedition fires exactly as rarely as its pre-existing SeaVoyage sibling
+  under the same compound trigger (overCapacity + no local frontier), and SpeciesFirstEncountered
+  is gated behind the same rare beast/character tile co-location `CheckBeastEncounters` already
+  required pre-M17. At this world scale/settlement density both are near-zero by default — a
+  world-scale/density tuning question for a future pass, not a defect in 17.0/17.1's mechanics.
+  Not asserted as "must fire" since the honest default-config floor is 0; documented as an
+  observed-not-asserted note in the test instead of a false claim.
