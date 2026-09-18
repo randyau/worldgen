@@ -37,9 +37,9 @@ public sealed class UtilityAffinityConfig
 public sealed class UtilityAffinityTables
 {
     // Number of GoalType enum values. Increase if new values are added.
-    private const int GoalCount   = 20;
+    private const int GoalCount   = 21;
     // Number of ActionType values in UtilityScorer's private enum.
-    private const int ActionCount = 22;
+    private const int ActionCount = 23;
     // Need index constants (must match UtilityScorer.NeedIndex).
     internal const int NI_Food      = 0;
     internal const int NI_Safety    = 1;
@@ -135,6 +135,7 @@ public sealed class UtilityAffinityTables
             "covet_artifact"    => (int)GoalType.CovetArtifact,
             "sea_voyage"        => (int)GoalType.SeaVoyage,
             "pilgrimage"        => (int)GoalType.Pilgrimage,
+            "land_expedition"   => (int)GoalType.LandExpedition,
             _                   => -1,
         };
         return index >= 0;
@@ -168,6 +169,7 @@ public sealed class UtilityAffinityTables
             "contribute_to_treasury" => 19,
             "withdraw_from_treasury" => 20,
             "pilgrimage"        => 21,
+            "land_expedition"   => 22,
             _                   => -1,
         };
         return index >= 0;

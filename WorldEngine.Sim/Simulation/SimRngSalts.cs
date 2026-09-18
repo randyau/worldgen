@@ -107,4 +107,7 @@ internal static class SimRngSalts
     // CharacterBehaviorPhase — M15 15.3 heresy/persecution: per-heretic-per-year rolls
     public const int PersecutionHitRoll    = 7004;
     public const int PersecutionOutcomeRoll = 7005;
+
+    // CharacterBehaviorPhase — M17 17.0 land expeditions: per-character-per-tick lost roll
+    public const int LandExpeditionLostRoll = 7006;
 }

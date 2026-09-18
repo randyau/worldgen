@@ -29,6 +29,7 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 - [territory](#territory)
 - [improvements](#improvements)
 - [seafaring](#seafaring)
+- [expedition](#expedition)
 - [settlement_names](#settlement-names)
 - [cultural_traits](#cultural-traits)
 - [emissary](#emissary)
@@ -626,6 +627,14 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 |-----|-------|-------------|-------------|
 | `ocean_crossing_enabled` | `true` | `SimConfig.Seafaring.OceanCrossingEnabled` | master toggle for M11 sea voyages; false = characters never leave their landmass |
 | `max_voyage_tiles` | `12` | `SimConfig.Seafaring.MaxVoyageTiles` | max shallow-ocean tiles a route may cross to the far shore |
+
+## `[expedition]` {#expedition}
+
+| Key | Value | C# Property | Description |
+|-----|-------|-------------|-------------|
+| `land_expeditions_enabled` | `true` | `SimConfig.Expedition.LandExpeditionsEnabled` | master toggle for M17 land expeditions |
+| `max_expedition_tiles` | `60` | `SimConfig.Expedition.MaxExpeditionTiles` | max land tiles a BFS may search beyond the local frontier for a distant settle site |
+| `lost_chance_per_tick` | `0.01` | `SimConfig.Expedition.LostChancePerTick` | probability per tick in transit that the character is lost (killed) |
 
 ## `[settlement_names]` {#settlement-names}
 

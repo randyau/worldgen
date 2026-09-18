@@ -850,6 +850,11 @@ improvement_build_ticks   = 8    # ticks character must remain on tile to build 
 ocean_crossing_enabled = true  # master toggle for M11 sea voyages; false = characters never leave their landmass
 max_voyage_tiles       = 12    # max shallow-ocean tiles a route may cross to the far shore
 
+[expedition]
+land_expeditions_enabled = true  # master toggle for M17 land expeditions
+max_expedition_tiles     = 60    # max land tiles a BFS may search beyond the local frontier for a distant settle site
+lost_chance_per_tick     = 0.01  # probability per tick in transit that the character is lost (killed)
+
 [settlement_names]
 prefixes = [
     "Iron", "Stone", "Green", "Dark", "Swift", "High", "Old", "Black", "White",

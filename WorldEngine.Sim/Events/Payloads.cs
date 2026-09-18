@@ -335,6 +335,23 @@ internal sealed record SeaVoyagePayload(
     long CharacterId, string CharacterName, long CivId,
     int TileX, int TileY);
 
+// ─── M17 17.0 — land expeditions ───────────────────────────────────────────
+
+/// <summary>Mirrors SeaVoyagePayload's shape; also used for LandExpeditionLost (Cause unused
+/// there — CharacterDied carries the cause string).</summary>
+internal sealed record LandExpeditionPayload(
+    long CharacterId, string CharacterName, long CivId,
+    int TileX, int TileY);
+
+// ─── M17 17.1 — first contact ──────────────────────────────────────────────
+
+internal sealed record AncestryFirstContactPayload(
+    long CivId, string CivName, string AncestryId, int TileX, int TileY);
+
+internal sealed record SpeciesFirstEncounteredPayload(
+    long CivId, string CivName, long CharacterId, string CharacterName, string SpeciesId,
+    int TileX, int TileY);
+
 // ─── S2 Splinter / Secession ─────────────────────────────────────────────────
 
 /// <summary>

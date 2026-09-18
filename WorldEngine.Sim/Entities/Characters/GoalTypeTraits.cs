@@ -49,6 +49,7 @@ public static class GoalTypeTraits
         [GoalType.CovetArtifact]    = new(true,   true,   true,  false),
         [GoalType.SeaVoyage]        = new(true,   true,   false, false),
         [GoalType.Pilgrimage]       = new(true,   true,   false, false),
+        [GoalType.LandExpedition]   = new(true,   true,   false, false),
     }.ToFrozenDictionary();
 
     /// <summary>Traits for <paramref name="type"/>. Throws if the enum value has no row.</summary>

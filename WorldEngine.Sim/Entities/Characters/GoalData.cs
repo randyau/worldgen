@@ -45,6 +45,10 @@ public enum GoalType
 
     // M15 15.4 — pilgrimage
     Pilgrimage,        // devout member travels to their religion's HomeSettlementCoord
+
+    // M17 17.0 — land expeditions
+    LandExpedition,    // ruler-delegated: cross unclaimed land beyond the local frontier to a
+                       // distant TargetTile, risking being lost en route
 }
 
 public enum GoalObject

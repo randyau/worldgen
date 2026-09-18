@@ -308,32 +308,61 @@ public sealed class CharacterBehaviorPhase
             world.Entities.Add(born);
 
             // Emigrant: seed FoundCity (or, M11, SeaVoyage when the home landmass has no local
-            // frontier left and the civ has invested in a Port) immediately, and deduct
-            // population from parent.
+            // frontier left and the civ has invested in a Port; or, M17, LandExpedition when no
+            // local frontier remains but distant land is reachable overland) immediately, and
+            // deduct population from parent.
             if (overCapacity)
             {
+                bool noLocalFrontier = !HasLocalFrontier(kvp.Key, world, _cfg);
                 TileCoord? voyageDest = null;
-                if (world.SimConfig.Seafaring.OceanCrossingEnabled
-                    && !HasLocalFrontier(kvp.Key, world, _cfg)
-                    && CivOwnsPort(civ, world))
+                if (world.SimConfig.Seafaring.OceanCrossingEnabled && noLocalFrontier && CivOwnsPort(civ, world))
                     voyageDest = _scorer.FindVoyageDestination(kvp.Key, world);
 
-                born.Goals.Add(voyageDest.HasValue
-                    ? new GoalData
+                TileCoord? expeditionDest = null;
+                if (!voyageDest.HasValue && world.SimConfig.Expedition.LandExpeditionsEnabled && noLocalFrontier)
+                    expeditionDest = _scorer.FindExpeditionDestination(kvp.Key, world, _cfg);
+
+                GoalData goal;
+                if (voyageDest.HasValue)
+                {
+                    goal = new GoalData
                     {
                         Type       = GoalType.SeaVoyage,
                         Priority   = 0.9f,
                         TargetTile = voyageDest,
                         StaleSince = (int)tick,
                         FormedTick = (int)tick
-                    }
-                    : new GoalData
+                    };
+                }
+                else if (expeditionDest.HasValue)
+                {
+                    goal = new GoalData
+                    {
+                        Type       = GoalType.LandExpedition,
+                        Priority   = 0.9f,
+                        TargetTile = expeditionDest,
+                        StaleSince = (int)tick,
+                        FormedTick = (int)tick
+                    };
+                    // No land/water boundary crossing to key an "embarked" event off of (unlike
+                    // SeaVoyage) — announce departure at formation time instead.
+                    var embarkPayload = JsonSerializer.Serialize(new LandExpeditionPayload(
+                        born.Id.Value, born.Identity.Name, stub.CivId.Value, kvp.Key.X, kvp.Key.Y));
+                    pending.Add(new PendingEvent(EventType.LandExpeditionEmbarked, kvp.Key, null, embarkPayload,
+                        new[] { born.Id.Value },
+                        ActorId: born.Id.Value, ActorName: born.Identity.Name, CivId: stub.CivId.Value));
+                }
+                else
+                {
+                    goal = new GoalData
                     {
                         Type       = GoalType.FoundCity,
                         Priority   = 0.9f,
                         StaleSince = (int)tick,
                         FormedTick = (int)tick
-                    });
+                    };
+                }
+                born.Goals.Add(goal);
                 // Re-read stub in case it was updated earlier this tick
                 if (world.Settlements.TryGetValue(kvp.Key, out var freshStub))
                     world.Settlements[kvp.Key] = freshStub with
@@ -1400,9 +1429,28 @@ public sealed class CharacterBehaviorPhase
     // resolution needs, and "did this move cross water" is fully determined by comparing
     // old/new tile land status, not something the emitting (EMIT-step) code needs to flag.
     // M15 15.4 — also detects a Pilgrimage goal's arrival at its TargetTile the same way.
-    private static void ResolveMoveWithVoyageTracking(
+    // M17 17.0 — also rolls the lost-expedition risk for a LandExpedition goal before moving, and
+    // detects arrival at its TargetTile the same way as Pilgrimage.
+    private void ResolveMoveWithVoyageTracking(
         Tier1Character c, TileCoord dest, WorldState world, List<PendingEvent> pending, long tick)
     {
+        var expeditionGoal = c.Goals.FirstOrDefault(g => g.Type == GoalType.LandExpedition && !g.IsComplete && g.TargetTile.HasValue);
+        if (expeditionGoal != null)
+        {
+            float lostRoll = WorldRng.FloatAt(world.WorldSeed, tick, (int)(c.Id.Value & 0x7FFFFFFF), 0,
+                S.LandExpeditionLostRoll);
+            if (lostRoll <= world.SimConfig.Expedition.LostChancePerTick)
+            {
+                var lostPayload = JsonSerializer.Serialize(new LandExpeditionPayload(
+                    c.Id.Value, c.Identity.Name, c.CivId.Value, c.Location.X, c.Location.Y));
+                pending.Add(new PendingEvent(EventType.LandExpeditionLost, c.Location, null, lostPayload,
+                    new[] { c.Id.Value },
+                    ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+                KillCharacter(c, world, "lost_expedition", pending);
+                return;
+            }
+        }
+
         var voyageGoal = c.Goals.FirstOrDefault(g => g.Type == GoalType.SeaVoyage && !g.IsComplete);
         var pilgrimageGoal = c.Goals.FirstOrDefault(g => g.Type == GoalType.Pilgrimage && !g.IsComplete && g.TargetTile.HasValue);
         bool oldWasLand = world.IsLand(c.Location);
@@ -1411,6 +1459,25 @@ public sealed class CharacterBehaviorPhase
 
         if (pilgrimageGoal != null && dest == pilgrimageGoal.TargetTile!.Value)
             CompletePilgrimage(c, pilgrimageGoal, world, pending);
+
+        if (expeditionGoal != null && dest == expeditionGoal.TargetTile!.Value)
+        {
+            expeditionGoal.IsComplete = true;
+            var payload = JsonSerializer.Serialize(new LandExpeditionPayload(
+                c.Id.Value, c.Identity.Name, c.CivId.Value, dest.X, dest.Y));
+            pending.Add(new PendingEvent(EventType.LandExpeditionCompleted, dest, null, payload,
+                new[] { c.Id.Value },
+                ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+
+            // Closing the loop, same as SeaVoyage's arrival — reuse the existing founding flow.
+            c.Goals.Add(new GoalData
+            {
+                Type       = GoalType.FoundCity,
+                Priority   = 0.9f,
+                StaleSince = (int)tick,
+                FormedTick = (int)tick
+            });
+        }
 
         if (voyageGoal == null) return;
         bool newIsLand = world.IsLand(dest);

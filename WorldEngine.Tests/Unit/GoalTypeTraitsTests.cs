@@ -34,7 +34,7 @@ public class GoalTypeTraitsTests
                 GoalType.Bond, GoalType.Avenge, GoalType.Create, GoalType.Dominance,
                 GoalType.Alliance, GoalType.FoundCity, GoalType.BuildImprovement,
                 GoalType.SlayBeast, GoalType.CovetArtifact, GoalType.SeaVoyage,
-                GoalType.Pilgrimage
+                GoalType.Pilgrimage, GoalType.LandExpedition
             });
 
         Enum.GetValues<GoalType>().Where(t => GoalTypeTraits.IsLongRunning(t))
@@ -42,7 +42,7 @@ public class GoalTypeTraitsTests
             {
                 GoalType.Bond, GoalType.Create, GoalType.FoundCity, GoalType.SlayBeast,
                 GoalType.BuildImprovement, GoalType.Alliance, GoalType.CovetArtifact,
-                GoalType.SeaVoyage, GoalType.Pilgrimage
+                GoalType.SeaVoyage, GoalType.Pilgrimage, GoalType.LandExpedition
             });
 
         Enum.GetValues<GoalType>().Where(t => GoalTypeTraits.IsDiscretionary(t))

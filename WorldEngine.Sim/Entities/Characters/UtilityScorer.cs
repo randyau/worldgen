@@ -556,6 +556,18 @@ public sealed class UtilityScorer
                     Score(c, ActionType.Pilgrimage, c.Skills.Piety, world, cfg)));
         }
 
+        // LandExpedition (M17 17.0) — step toward the goal's TargetTile, ordinary land travel,
+        // no ocean-crossing allowance — mirrors Pilgrimage's shape. The lost-expedition risk roll
+        // lives in ResolveMoveWithVoyageTracking, not here (this only picks the step).
+        var expeditionGoal = c.Goals.FirstOrDefault(g => g.Type == GoalType.LandExpedition && !g.IsComplete && g.TargetTile.HasValue);
+        if (expeditionGoal != null && c.Location != expeditionGoal.TargetTile!.Value)
+        {
+            var step = StepToward(c.Location, expeditionGoal.TargetTile.Value, world);
+            if (step.HasValue)
+                actions.Add(new(new MoveToTile(c.Id, step.Value),
+                    Score(c, ActionType.LandExpedition, c.Personality.Ambition, world, cfg)));
+        }
+
         // FleeRegion — available when character has a Flee goal and Wellbeing < 0
         var fleeGoal = c.Goals.FirstOrDefault(g => g.Type == GoalType.Flee);
         if (fleeGoal != null && c.Wellbeing < 0f)
@@ -580,7 +592,9 @@ public sealed class UtilityScorer
         // UtilityAffinityTables indices/TOML entries are unaffected).
         ContributeToTreasury, WithdrawFromTreasury,
         // M15 15.4 — pilgrimage (appended at the end, same reason)
-        Pilgrimage
+        Pilgrimage,
+        // M17 17.0 — land expedition (appended at the end, same reason)
+        LandExpedition
     }
 
     // covet→conflict seam: GoalAdvancement already boosts War/Raid actions when a character has
@@ -1049,6 +1063,62 @@ public sealed class UtilityScorer
         return null;
     }
 
+    // ─── M17 17.0 — land expeditions ───────────────────────────────────────────
+
+    /// <summary>
+    /// BFS over land tiles on the origin's own landmass (bounded by
+    /// <see cref="ExpeditionConfig.MaxExpeditionTiles"/>) for the nearest unclaimed tile meeting
+    /// the same fertility/moisture bar as ordinary settling. Returns null if none is reachable —
+    /// same "no destination found" contract as FindVoyageDestination. Cached per origin like
+    /// <see cref="_voyageDestCache"/> — never invalidated by SyncCaches, matching that cache's
+    /// existing (settlement-growth-insensitive) behavior.
+    /// </summary>
+    private readonly Dictionary<TileCoord, TileCoord?> _expeditionDestCache = new();
+
+    public TileCoord? FindExpeditionDestination(
+        TileCoord origin, IWorldStateReadOnly world, CharacterSimConfig cfg)
+    {
+        SyncCaches(world);
+        if (_expeditionDestCache.TryGetValue(origin, out var cached)) return cached;
+
+        int maxTiles = world.SimConfig.Expedition.MaxExpeditionTiles;
+        int landmass = world.GetLandmassId(origin);
+        int w = world.Config.TileWidth, h = world.Config.TileHeight;
+        int[] dx = { -1, 1, 0, 0 };
+        int[] dy = { 0, 0, -1, 1 };
+
+        var visited = new HashSet<TileCoord> { origin };
+        var queue = new Queue<(TileCoord Coord, int Dist)>();
+        queue.Enqueue((origin, 0));
+
+        while (queue.Count > 0)
+        {
+            var (cur, dist) = queue.Dequeue();
+            if (cur != origin && !world.TerritoryMap.ContainsKey(cur))
+            {
+                var tile = world.GetTile(cur);
+                if (tile.Fertility >= cfg.MinFertilityToSettle && tile.BaseMoisture >= cfg.MinBaseMoistureToSettle)
+                {
+                    _expeditionDestCache[origin] = cur;
+                    return cur;
+                }
+            }
+            if (dist >= maxTiles) continue;
+
+            for (int i = 0; i < 4; i++)
+            {
+                int nx = ((cur.X + dx[i]) % w + w) % w;
+                int ny = Math.Clamp(cur.Y + dy[i], 0, h - 1);
+                var cand = new TileCoord(nx, ny);
+                if (!world.IsLand(cand) || world.GetLandmassId(cand) != landmass || !visited.Add(cand)) continue;
+                queue.Enqueue((cand, dist + 1));
+            }
+        }
+
+        _expeditionDestCache[origin] = null;
+        return null;
+    }
+
     // ─── Ruin penalty ─────────────────────────────────────────────────────────
 
     /// <summary>
@@ -1209,6 +1279,7 @@ public sealed class UtilityScorer
                     GoalType.SlayBeast   => ca.Command is MoveToTile,
                     GoalType.SeaVoyage   => ca.Command is MoveToTile,
                     GoalType.Pilgrimage  => ca.Command is MoveToTile,
+                    GoalType.LandExpedition => ca.Command is MoveToTile,
                     _                    => false
                 };
                 if (matchesGoal) bias = SpotlightIntentBias;

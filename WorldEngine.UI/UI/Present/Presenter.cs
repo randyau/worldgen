@@ -206,6 +206,11 @@ public sealed class Presenter
         EventType.GodModeCivilizationForced => "✦ civilization forced",
         EventType.SeaVoyageEmbarked        => "set sail",
         EventType.SeaVoyageCompleted       => "made landfall",
+        EventType.LandExpeditionEmbarked   => "set out on an expedition",
+        EventType.LandExpeditionCompleted  => "reached distant land",
+        EventType.LandExpeditionLost       => "lost on expedition",
+        EventType.AncestryFirstContact     => "first contact",
+        EventType.SpeciesFirstEncountered  => "first sighting",
         EventType.RivalsReconciled         => "rivals reconciled",
         EventType.CharacterEstranged       => "estranged",
         EventType.OathBroken               => "oath broken",
@@ -240,6 +245,7 @@ public sealed class Presenter
         GoalType.CovetArtifact    => "coveting an artifact",
         GoalType.SeaVoyage        => "voyaging across the sea",
         GoalType.Pilgrimage       => "on pilgrimage",
+        GoalType.LandExpedition   => "on a land expedition",
         _                         => type.ToString()
     };
 
