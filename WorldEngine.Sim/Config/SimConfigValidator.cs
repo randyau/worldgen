@@ -19,6 +19,7 @@ public static class SimConfigValidator
         ValidateDisasters(cfg.Disasters, errors);
         ValidateSettlement(cfg.Settlement, errors);
         CheckProbability("expedition.lost_chance_per_tick", cfg.Expedition.LostChancePerTick, errors);
+        CheckProbability("expedition.ruin_artifact_discovery_chance_per_tick", cfg.Expedition.RuinArtifactDiscoveryChancePerTick, errors);
         ValidateReligion(cfg.Religion, errors);
         ValidateFamily(cfg.Family, errors);
         ValidateDebt(cfg.Debt, errors);

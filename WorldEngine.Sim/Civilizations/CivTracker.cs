@@ -2,6 +2,7 @@ using System.Text.Json;
 using WorldEngine.Sim.Config;
 using WorldEngine.Sim.Core;
 using WorldEngine.Sim.Entities;
+using WorldEngine.Sim.Entities.Artifacts;
 using WorldEngine.Sim.Entities.Characters;
 using WorldEngine.Sim.Events;
 using WorldEngine.Sim.Organizations;
@@ -713,6 +714,20 @@ public static partial class CivTracker
             DestroyedYear:  world.CurrentYear,
             Cause:          cause,
             TimesSettled:   timesSettled);
+
+        // M17 17.2 — any artifact the settlement owned becomes Lost-at-this-tile rather than
+        // vanishing, so a later discoverer (CheckRuinDiscovery) can find it.
+        var lostOwner = new ArtifactOwner(ArtifactOwnerKind.Lost, 0, tile);
+        foreach (var artifact in ArtifactRegistry.InSettlement(world, tile).ToList())
+        {
+            string fromOwner = artifact.Owner.Describe();
+            ArtifactRegistry.SetOwner(world, artifact.Id, lostOwner);
+            if (pending == null) continue;
+            var transPayload = JsonSerializer.Serialize(new ArtifactTransferredPayload(
+                artifact.Id.Value, artifact.Name, fromOwner, lostOwner.Describe(), "ruined"));
+            pending.Add(new PendingEvent(EventType.ArtifactTransferred, tile, null, transPayload,
+                new[] { artifact.Id.Value }, CivId: stub.CivId.Value));
+        }
 
         world.RemoveActiveFounder(stub.FounderId);
 

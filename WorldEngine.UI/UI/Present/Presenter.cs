@@ -219,6 +219,7 @@ public sealed class Presenter
         EventType.CharacterDefected        => "defected",
         EventType.DebtIncurred             => "incurred a debt",
         EventType.DebtForgiven             => "debt forgiven",
+        EventType.ArtifactDiscovered       => "discovered in the ruins",
         _                                   => type.ToString()
     };
 

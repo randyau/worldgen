@@ -85,6 +85,7 @@ public sealed class CharacterBehaviorPhase
             ApplyPassiveDrains(c, world);
             ApplySameCivFamiliarity(c, world);
             CheckBeastEncounters(c, world, pending, tick);
+            CheckRuinDiscovery(c, world, pending, tick);
             // Catch wound death from beast/battle damage accumulated this tick
             if (c.IsAlive && c.Health <= 0)
             {
@@ -1737,6 +1738,32 @@ public sealed class CharacterBehaviorPhase
     /// the beast attacks. Characters can be wounded or killed; this creates the
     /// adventure/survival events the history log needs.
     /// </summary>
+    // M17 17.2 — a character standing on a ruin with at least one Lost artifact rolls a per-tick
+    // chance to discover (claim) one. Applies to any character present, not just LandExpedition
+    // travelers — same "no dedicated hazard mechanic" reuse as CheckBeastEncounters.
+    private void CheckRuinDiscovery(
+        Tier1Character c, WorldState world, List<PendingEvent> pending, long tick)
+    {
+        if (!world.Ruins.TryGetValue(c.Location, out var ruin)) return;
+
+        var lostArtifact = ArtifactRegistry.LostAt(world, c.Location).FirstOrDefault();
+        if (lostArtifact == null) return;
+
+        float roll = WorldRng.FloatAt(world.WorldSeed, tick, (int)(c.Id.Value & 0x7FFFFFFF), 0,
+            S.RuinDiscoveryRoll);
+        if (roll > world.SimConfig.Expedition.RuinArtifactDiscoveryChancePerTick) return;
+
+        var newOwner = ArtifactOwner.OfCharacter(c.Id);
+        ArtifactRegistry.SetOwner(world, lostArtifact.Id, newOwner);
+
+        var payload = JsonSerializer.Serialize(new ArtifactDiscoveredPayload(
+            lostArtifact.Id.Value, lostArtifact.Name, c.Id.Value, c.Identity.Name,
+            c.Location.X, c.Location.Y, ruin.SettlementName, ruin.OriginalCivId.Value, ruin.DestroyedYear));
+        pending.Add(new PendingEvent(EventType.ArtifactDiscovered, c.Location, null, payload,
+            new[] { lostArtifact.Id.Value, c.Id.Value },
+            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+    }
+
     private void CheckBeastEncounters(
         Tier1Character c, WorldState world, List<PendingEvent> pending, long tick)
     {

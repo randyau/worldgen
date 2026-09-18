@@ -75,7 +75,7 @@ Traced the systems M17 needs to extend or mirror:
   first time any member of a civ encounters a given `SpeciesId`. No new risk roll, no new tile
   flag — expedition travelers get this for free since they're ordinary characters already running
   through `CheckBeastEncounters` every tick.
-- **17.2 — Ruin & artifact discovery.** `RegisterRuin` transitions any artifact owned by the
+- **17.2 — Ruin & artifact discovery.** ✅ Shipped 2026-09-17. `RegisterRuin` transitions any artifact owned by the
   destroyed settlement to `ArtifactOwner.Lost` (zero new schema — the enum member already
   exists). A character whose expedition or ordinary movement reaches a ruin tile rolls a discovery
   chance against `world.Ruins` at that location; on success, one `Lost` artifact at that ruin

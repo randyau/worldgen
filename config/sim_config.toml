@@ -854,6 +854,7 @@ max_voyage_tiles       = 12    # max shallow-ocean tiles a route may cross to th
 land_expeditions_enabled = true  # master toggle for M17 land expeditions
 max_expedition_tiles     = 60    # max land tiles a BFS may search beyond the local frontier for a distant settle site
 lost_chance_per_tick     = 0.01  # probability per tick in transit that the character is lost (killed)
+ruin_artifact_discovery_chance_per_tick = 0.05  # probability per tick standing on a ruin with a Lost artifact that it's discovered
 
 [settlement_names]
 prefixes = [

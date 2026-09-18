@@ -385,6 +385,14 @@ internal sealed record ArtifactPurchasedPayload(
 internal sealed record ArtifactDestroyedPayload(
     long ArtifactId, string ArtifactName, string Cause);
 
+/// <summary>M17 17.2 — carries the ruin's origin so the discovery event can narrate
+/// "recovered from the ruins of [OriginSettlementName], lost to [OriginalCivId] in [OriginYear]".</summary>
+internal sealed record ArtifactDiscoveredPayload(
+    long ArtifactId, string ArtifactName,
+    long DiscovererId, string DiscovererName,
+    int TileX, int TileY,
+    string OriginSettlementName, long OriginalCivId, int OriginYear);
+
 // ─── M14 14.4 — Guild organizations, treasuries, civ-level economic ruin ────
 
 /// <summary>A new Guild-kind Organization forms (a merchant joining an already-existing Guild

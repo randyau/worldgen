@@ -635,6 +635,7 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 | `land_expeditions_enabled` | `true` | `SimConfig.Expedition.LandExpeditionsEnabled` | master toggle for M17 land expeditions |
 | `max_expedition_tiles` | `60` | `SimConfig.Expedition.MaxExpeditionTiles` | max land tiles a BFS may search beyond the local frontier for a distant settle site |
 | `lost_chance_per_tick` | `0.01` | `SimConfig.Expedition.LostChancePerTick` | probability per tick in transit that the character is lost (killed) |
+| `ruin_artifact_discovery_chance_per_tick` | `0.05` | `SimConfig.Expedition.RuinArtifactDiscoveryChancePerTick` | probability per tick standing on a ruin with a Lost artifact that it's discovered |
 
 ## `[settlement_names]` {#settlement-names}
 

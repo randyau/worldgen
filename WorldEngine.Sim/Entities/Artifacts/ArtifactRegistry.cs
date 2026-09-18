@@ -75,4 +75,15 @@ public static class ArtifactRegistry
         Active(w).Where(a =>
             a.Owner.Kind == ArtifactOwnerKind.Settlement &&
             a.Owner.SettlementTile == t);
+
+    /// <summary>
+    /// Returns all active Lost artifacts at the given ruin tile. M17 17.2 — unlike the shared
+    /// <see cref="ArtifactOwner.Lost"/> instance (no location), a Lost artifact created by
+    /// <c>CivTracker.RegisterRuin</c> carries its ruin's tile in <see cref="ArtifactOwner.SettlementTile"/>
+    /// so a later discoverer can find it.
+    /// </summary>
+    public static IEnumerable<Artifact> LostAt(WorldState w, TileCoord t) =>
+        Active(w).Where(a =>
+            a.Owner.Kind == ArtifactOwnerKind.Lost &&
+            a.Owner.SettlementTile == t);
 }

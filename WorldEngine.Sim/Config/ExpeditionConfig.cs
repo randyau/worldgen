@@ -12,4 +12,8 @@ public sealed class ExpeditionConfig
     /// <summary>Probability per tick, while a LandExpedition is in transit, that the character is
     /// lost (killed) rather than taking their next step.</summary>
     public float LostChancePerTick { get; set; } = 0.01f;
+
+    /// <summary>M17 17.2 — probability per tick that a character standing on a ruin tile with at
+    /// least one Lost artifact discovers (claims) one of them.</summary>
+    public float RuinArtifactDiscoveryChancePerTick { get; set; } = 0.05f;
 }

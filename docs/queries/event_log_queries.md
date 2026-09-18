@@ -77,7 +77,7 @@ The `Type` column stores integer values. Use these constants in WHERE clauses:
 
 -- Artifact (6000–6999)
   6001 = ArtifactCreated        6002 = ArtifactDestroyed    
-  6003 = ArtifactTransferred  
+  6003 = ArtifactTransferred    6004 = ArtifactDiscovered   
 
 -- God Mode (9000+)
   9001 = GodModeDisasterTriggered     9002 = GodModeEntitySpawned       

@@ -429,7 +429,8 @@ Seafaring:  5100–5199   (SeaVoyageEmbarked=5101, SeaVoyageCompleted=5102;
                          SeaVoyageLost=5103 reserved for a future weather/sea-monster failure hook)
 Exploration: 5200–5299  (M17 17.0/17.1: LandExpeditionEmbarked=5200, LandExpeditionCompleted=5201,
                          LandExpeditionLost=5202, AncestryFirstContact=5203, SpeciesFirstEncountered=5204)
-Artifacts:  6001–6099   (ArtifactCreated=6001, ArtifactDestroyed=6002, ArtifactTransferred=6003)
+Artifacts:  6001–6099   (ArtifactCreated=6001, ArtifactDestroyed=6002, ArtifactTransferred=6003,
+                         ArtifactDiscovered=6004 (M17 17.2, ruin-discovery specific))
 God Mode:   9001–9099   (GodModeDisasterTriggered=9001, GodModeEntitySpawned=9002,
                          GodModeCharacterCreated=9003, GodModeArtifactPlaced=9004,
                          GodModeCivilizationForced=9005, GodModeCharacterNudged=9006)

@@ -110,4 +110,7 @@ internal static class SimRngSalts
 
     // CharacterBehaviorPhase — M17 17.0 land expeditions: per-character-per-tick lost roll
     public const int LandExpeditionLostRoll = 7006;
+
+    // CharacterBehaviorPhase — M17 17.2 ruin artifact discovery: per-character-per-tick roll
+    public const int RuinDiscoveryRoll = 7007;
 }
