@@ -228,6 +228,9 @@ public enum EventType
     ArtifactCreated         = 6001,
     ArtifactDestroyed       = 6002,
     ArtifactTransferred     = 6003,  // ownership changed: inheritance, conquest, or claim
+    // M17 17.2 — a character standing on a ruin claimed a Lost artifact from it (distinct from
+    // the generic ArtifactTransferred so ruin-discovery reads differently from inheritance/conquest).
+    ArtifactDiscovered      = 6004,
     ReligionFounded         = 4003,
     ReligionExtinct         = 4004,
     // M15 — a Religion's Leader seat changes hands via SuccessionResolver.SelectSuccessor
@@ -276,4 +279,4 @@ public enum EventType
 }
 ```
 
-<!-- content-hash: 299ed6cb0a4e8da7 -->
+<!-- content-hash: 0a2e593c9d94e084 -->

@@ -195,7 +195,12 @@ public sealed class EventLogPanel : IWorkspacePanel
         EventType.PersecutionOccurred      or
         EventType.CharacterConvertedReligion or
         EventType.PilgrimageEmbarked       or
-        EventType.PilgrimageCompleted      => true,
+        EventType.PilgrimageCompleted      or
+        EventType.LandExpeditionEmbarked   or
+        EventType.LandExpeditionCompleted  or
+        EventType.LandExpeditionLost       or
+        EventType.SpeciesFirstEncountered  or
+        EventType.ArtifactDiscovered       => true,
         _                                  => false
     };
 }

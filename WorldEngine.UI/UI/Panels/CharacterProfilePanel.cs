@@ -224,6 +224,11 @@ public sealed class CharacterProfilePanel : IToggleablePanel
         EventType.PhysicianHealed         => "Healed someone",
         EventType.BeastSlain              => "Slew a beast",
         EventType.BeastAttackedChar       => "Attacked by beast",
+        EventType.LandExpeditionEmbarked  => "Set out on an expedition",
+        EventType.LandExpeditionCompleted => "Reached distant land",
+        EventType.LandExpeditionLost      => "Lost on expedition",
+        EventType.SpeciesFirstEncountered => "First sighted a beast species",
+        EventType.ArtifactDiscovered      => "Discovered an artifact in a ruin",
         _                                 => type.ToString()
     };
 

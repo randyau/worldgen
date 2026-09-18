@@ -83,9 +83,12 @@ Traced the systems M17 needs to extend or mirror:
   `"discovered_ruin"`). New event `ArtifactDiscovered` (6004), carrying the artifact id and the
   originating `RuinRecord`'s origin-civ/year so the discovery event can narrate "recovered from
   the ruins of the [long-dead civ]."
-- **17.3 — Narrative/UI parity.** `Presenter.EventVerbPhrase` labels for all new event types;
-  confirm `TileInspectorPanel`/event log render the new events with the same free-text-cause
-  parity M16 got for free. No new panel — reuse existing event log and tile inspector surfaces.
+- **17.3 — Narrative/UI parity.** ✅ Shipped 2026-09-17. `Presenter.EventVerbPhrase`/
+  `GoalIntentPhrase` labels added for all new event/goal types (done incrementally in 17.0-17.2).
+  Added the new events to `EventLogPanel.IsCharacterEvent` and `CharacterProfilePanel`'s event
+  label switch (`AncestryFirstContact` excluded — it's civ-level, no character actor).
+  `TileInspectorPanel`'s ruin-cause rendering needed no changes — confirmed it already renders
+  `RuinRecord.Cause` as raw text, so `"lost_expedition"` shows up automatically. No new panel.
 - **17.4 — Balance pass.** Multi-seed/multi-century instrumentation test (same discipline as
   M14/M15/M16's balance suites) confirming: expeditions succeed often enough to matter, lost-
   expedition/beast-encounter rates don't dominate to the point expeditions become a trap choice,
