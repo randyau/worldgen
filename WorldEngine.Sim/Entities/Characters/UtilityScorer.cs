@@ -997,6 +997,16 @@ public sealed class UtilityScorer
     /// no far shore is reachable within range. Cached per origin, invalidated the same way
     /// <see cref="_routeCache"/> is (settlement-count change — new Ports/settlements change what's
     /// reachable enough to be worth re-deriving).
+    ///
+    /// DECISION (M17 code review, 2026-09-17): FindExpeditionDestination below duplicates this
+    /// BFS's neighbor-walk/visited-set/per-origin-cache shape almost verbatim, differing only in
+    /// which tiles count as passable (shallow ocean + cross-landmass land vs. same-landmass land)
+    /// and the stop predicate (different landmass vs. unclaimed+fertile). Left un-extracted on
+    /// purpose: the two rule sets are already diverging (this one crosses landmasses and looks
+    /// for *any* land; the other stays on one landmass and requires settleability), and a shared
+    /// helper would need to parametrize both the neighbor filter and the stop predicate — likely
+    /// ending up as two thin wrappers around one generic BFS that's harder to read than the two
+    /// concrete copies. Revisit if a third similar destination-search BFS shows up.
     /// </summary>
     private readonly Dictionary<TileCoord, TileCoord?> _voyageDestCache = new();
 
@@ -1072,6 +1082,9 @@ public sealed class UtilityScorer
     /// same "no destination found" contract as FindVoyageDestination. Cached per origin like
     /// <see cref="_voyageDestCache"/> — never invalidated by SyncCaches, matching that cache's
     /// existing (settlement-growth-insensitive) behavior.
+    ///
+    /// See the DECISION note on <see cref="_voyageDestCache"/> above for why this deliberately
+    /// duplicates FindVoyageDestination's BFS shape rather than sharing a generic helper.
     /// </summary>
     private readonly Dictionary<TileCoord, TileCoord?> _expeditionDestCache = new();
 

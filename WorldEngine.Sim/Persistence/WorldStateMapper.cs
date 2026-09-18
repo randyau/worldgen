@@ -2,6 +2,7 @@ using WorldEngine.Sim.Civilizations;
 using WorldEngine.Sim.Config;
 using WorldEngine.Sim.Core;
 using WorldEngine.Sim.Entities;
+using WorldEngine.Sim.Entities.Artifacts;
 using WorldEngine.Sim.Entities.Beasts;
 using WorldEngine.Sim.Entities.Characters;
 using WorldEngine.Sim.Economy;
@@ -91,8 +92,29 @@ internal static class WorldStateMapper
                                           .ToList(),
             TradeRoutes:                 MapTradeRoutes(w),
             TradeRouteFormationProgress: w.TradeRouteFormationProgress
-                                          .ToDictionary(kv => RouteKey(kv.Key), kv => kv.Value));
+                                          .ToDictionary(kv => RouteKey(kv.Key), kv => kv.Value),
+            Artifacts:                   MapArtifacts(w));
     }
+
+    private static List<ArtifactDto> MapArtifacts(WorldState w) =>
+        w.Artifacts.Values.Select(a => new ArtifactDto(
+            Id:                  a.Id.Value,
+            Name:                a.Name,
+            Category:            (int)a.Category,
+            CreatedYear:         a.CreatedYear,
+            CreatorId:           a.CreatorId,
+            CreatorName:         a.CreatorName,
+            Origin:              a.Origin,
+            Quality:             a.Quality,
+            OwnerKind:           (int)a.Owner.Kind,
+            OwnerCharacterId:    a.Owner.CharacterId,
+            OwnerSettlementTile: TileKey(a.Owner.SettlementTile),
+            IsDestroyed:         a.IsDestroyed,
+            DestroyedYear:       a.DestroyedYear,
+            RuinOriginSettlementName: a.RuinOriginSettlementName,
+            RuinOriginCivId:          a.RuinOriginCivId,
+            RuinOriginYear:           a.RuinOriginYear))
+        .ToList();
 
     private static string RouteKey(TradeRouteKey k) => $"{TileKey(k.TileA)}|{TileKey(k.TileB)}";
 
@@ -556,6 +578,29 @@ internal static class WorldStateMapper
         if (dto.TradeRouteFormationProgress is not null)
             foreach (var (k, v) in dto.TradeRouteFormationProgress)
                 world.TradeRouteFormationProgress[ParseRouteKey(k)] = v;
+
+        // 24. Restore artifacts (M5, persisted starting M17)
+        if (dto.Artifacts is not null)
+            foreach (var a in dto.Artifacts)
+            {
+                var owner = new ArtifactOwner(
+                    (ArtifactOwnerKind)a.OwnerKind, a.OwnerCharacterId, ParseTile(a.OwnerSettlementTile));
+                world.Artifacts[new ArtifactId(a.Id)] = new Artifact(
+                    Id:           new ArtifactId(a.Id),
+                    Name:         a.Name,
+                    Category:     (ArtifactCategory)a.Category,
+                    CreatedYear:  a.CreatedYear,
+                    CreatorId:    a.CreatorId,
+                    CreatorName:  a.CreatorName,
+                    Origin:       a.Origin,
+                    Quality:      a.Quality,
+                    Owner:        owner,
+                    IsDestroyed:  a.IsDestroyed,
+                    DestroyedYear: a.DestroyedYear,
+                    RuinOriginSettlementName: a.RuinOriginSettlementName,
+                    RuinOriginCivId:          a.RuinOriginCivId,
+                    RuinOriginYear:           a.RuinOriginYear);
+            }
 
         return world;
     }

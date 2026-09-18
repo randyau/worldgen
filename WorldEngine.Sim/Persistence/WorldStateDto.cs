@@ -82,7 +82,10 @@ public sealed record WorldStateDto(
     // M14 14.2 — persistent trade routes / caravan transit (see docs/phases/archive/m14_economy_independent_wealth.md).
     // Appended at the end with defaults, same local-dev-save convention as WatchedEntityId above.
     List<TradeRouteDto>?                             TradeRoutes = null,
-    Dictionary<string, int>?                         TradeRouteFormationProgress = null
+    Dictionary<string, int>?                         TradeRouteFormationProgress = null,
+    // M17 — artifacts (M5) were never persisted before this; appended at the end with a default,
+    // same local-dev-save convention as WatchedEntityId above.
+    List<ArtifactDto>?                               Artifacts = null
 );
 
 // ─── Environment ──────────────────────────────────────────────────────────────
@@ -395,3 +398,23 @@ public sealed record TradeRouteDto(
     int    ConsecutiveCaravanLosses,
     long   SeveredSinceTick,
     CaravanDto? InTransit);
+
+// ─── Artifacts (M5), persisted starting M17 ─────────────────────────────────────
+public sealed record ArtifactDto(
+    long   Id,
+    string Name,
+    int    Category,          // (int)Artifacts.ArtifactCategory
+    int    CreatedYear,
+    long   CreatorId,
+    string CreatorName,
+    string Origin,
+    float  Quality,
+    int    OwnerKind,         // (int)Artifacts.ArtifactOwnerKind
+    long   OwnerCharacterId,
+    string OwnerSettlementTile, // "x,y" — meaningful for Settlement/Lost kinds only
+    bool   IsDestroyed,
+    int    DestroyedYear,
+    // M17 17.2 — captured provenance for a ruin-lost artifact (see Artifact.RuinOrigin* fields)
+    string? RuinOriginSettlementName = null,
+    long?   RuinOriginCivId = null,
+    int?    RuinOriginYear = null);
