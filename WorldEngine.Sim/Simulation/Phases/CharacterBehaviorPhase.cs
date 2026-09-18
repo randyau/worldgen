@@ -1756,9 +1756,16 @@ public sealed class CharacterBehaviorPhase
         var newOwner = ArtifactOwner.OfCharacter(c.Id);
         ArtifactRegistry.SetOwner(world, lostArtifact.Id, newOwner);
 
+        // Prefer the artifact's own captured provenance over the tile's *current* RuinRecord —
+        // if this tile was resettled and ruined again since this artifact was lost, `ruin` here
+        // would otherwise describe the newer ruin, mis-attributing an older artifact to it.
+        string originName = lostArtifact.RuinOriginSettlementName ?? ruin.SettlementName;
+        long originCivId  = lostArtifact.RuinOriginCivId ?? ruin.OriginalCivId.Value;
+        int originYear    = lostArtifact.RuinOriginYear ?? ruin.DestroyedYear;
+
         var payload = JsonSerializer.Serialize(new ArtifactDiscoveredPayload(
             lostArtifact.Id.Value, lostArtifact.Name, c.Id.Value, c.Identity.Name,
-            c.Location.X, c.Location.Y, ruin.SettlementName, ruin.OriginalCivId.Value, ruin.DestroyedYear));
+            c.Location.X, c.Location.Y, originName, originCivId, originYear));
         pending.Add(new PendingEvent(EventType.ArtifactDiscovered, c.Location, null, payload,
             new[] { lostArtifact.Id.Value, c.Id.Value },
             ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));

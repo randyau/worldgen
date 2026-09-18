@@ -721,7 +721,13 @@ public static partial class CivTracker
         foreach (var artifact in ArtifactRegistry.InSettlement(world, tile).ToList())
         {
             string fromOwner = artifact.Owner.Describe();
-            ArtifactRegistry.SetOwner(world, artifact.Id, lostOwner);
+            world.Artifacts[artifact.Id] = artifact with
+            {
+                Owner = lostOwner,
+                RuinOriginSettlementName = stub.Name,
+                RuinOriginCivId          = stub.CivId.Value,
+                RuinOriginYear           = world.CurrentYear,
+            };
             if (pending == null) continue;
             var transPayload = JsonSerializer.Serialize(new ArtifactTransferredPayload(
                 artifact.Id.Value, artifact.Name, fromOwner, lostOwner.Describe(), "ruined"));

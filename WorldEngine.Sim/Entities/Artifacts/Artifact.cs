@@ -24,8 +24,13 @@ public readonly record struct ArtifactOwner(
     public static ArtifactOwner OfSettlement(TileCoord t) =>
         new(ArtifactOwnerKind.Settlement, 0, t);
 
-    /// <summary>Sentinel for an ownerless artifact.</summary>
-    public static readonly ArtifactOwner Lost = new(ArtifactOwnerKind.Lost, 0, default);
+    /// <summary>
+    /// Sentinel for an ownerless artifact with no ruin location (e.g. lost via character death /
+    /// inheritance failure). Uses (-1,-1), never a real tile coordinate, rather than default
+    /// (0,0) — M17 17.2's ArtifactRegistry.LostAt(tile) would otherwise wrongly match this
+    /// sentinel against a genuine ruin at (0,0).
+    /// </summary>
+    public static readonly ArtifactOwner Lost = new(ArtifactOwnerKind.Lost, 0, new TileCoord(-1, -1));
 
     /// <summary>Human-readable description used in event payloads.</summary>
     public string Describe() => Kind switch
@@ -52,4 +57,11 @@ public sealed record Artifact(
     float Quality,        // 0..1 power/property score; drives covet
     ArtifactOwner Owner,
     bool IsDestroyed = false,
-    int DestroyedYear = 0);
+    int DestroyedYear = 0,
+    // M17 17.2 — captured once when RegisterRuin marks this artifact Lost-at-a-ruin. Read at
+    // discovery time instead of the ruin's *current* RuinRecord, which is overwritten wholesale
+    // if the tile is resettled and ruined again before this artifact is found — without this,
+    // discovery would narrate the wrong settlement/civ/year for an artifact from an earlier ruin.
+    string? RuinOriginSettlementName = null,
+    long?   RuinOriginCivId = null,
+    int?    RuinOriginYear = null);
