@@ -1,4 +1,4 @@
-<!-- contract-snapshot-hash: f6e41ff0d6edee6a -->
+<!-- contract-snapshot-hash: 299ed6cb0a4e8da7 -->
 # Interface Contracts — Events & Enumerations
 **Parent:** `interface_contracts.md` | **Version:** 0.9 | **Status:** living document, kept current via SCIP-verified snapshots
 
@@ -358,6 +358,14 @@ audit in `docs/roadmap.md` § "M13" for why these exist.
 | `SeaVoyageEmbarked`   | `SeaVoyagePayload`  | `CharacterId`, `CharacterName`, `CivId`, `TileX`, `TileY`    |
 | `SeaVoyageCompleted`  | `SeaVoyagePayload`  | `CharacterId`, `CharacterName`, `CivId`, `TileX`, `TileY`    |
 
+### Exploration Domain (M17 17.0/17.1)
+
+| EventType                       | Payload record                    | Key fields                                                  |
+|-----------------------------------|-----------------------------------|--------------------------------------------------------------|
+| `LandExpeditionEmbarked`/`Completed`/`Lost` | `LandExpeditionPayload` | `CharacterId`, `CharacterName`, `CivId`, `TileX`, `TileY` (Lost's `CharacterDied` carries the death cause `"lost_expedition"`) |
+| `AncestryFirstContact`           | `AncestryFirstContactPayload`     | `CivId`, `CivName`, `AncestryId`, `TileX`, `TileY` (the known civ's capital) |
+| `SpeciesFirstEncountered`        | `SpeciesFirstEncounteredPayload`  | `CivId`, `CivName`, `CharacterId`, `CharacterName`, `SpeciesId`, `TileX`, `TileY` |
+
 ---
 
 ## EventType Ranges
@@ -419,6 +427,8 @@ Emissary:   5001–5099   (EmissaryDispatched=5001, EmissaryLost=5002,
                          ReligiousEmissaryArrived=5003, CivIntelGathered=5004)
 Seafaring:  5100–5199   (SeaVoyageEmbarked=5101, SeaVoyageCompleted=5102;
                          SeaVoyageLost=5103 reserved for a future weather/sea-monster failure hook)
+Exploration: 5200–5299  (M17 17.0/17.1: LandExpeditionEmbarked=5200, LandExpeditionCompleted=5201,
+                         LandExpeditionLost=5202, AncestryFirstContact=5203, SpeciesFirstEncountered=5204)
 Artifacts:  6001–6099   (ArtifactCreated=6001, ArtifactDestroyed=6002, ArtifactTransferred=6003)
 God Mode:   9001–9099   (GodModeDisasterTriggered=9001, GodModeEntitySpawned=9002,
                          GodModeCharacterCreated=9003, GodModeArtifactPlaced=9004,

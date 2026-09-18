@@ -209,7 +209,9 @@ internal static class WorldStateMapper
             ActiveEmissaryCountByTarget: c.ActiveEmissaryCountByTarget
                 .ToDictionary(kv => kv.Key.Value.ToString(), kv => kv.Value),
             WarBattleWins: c.WarBattleWins
-                .ToDictionary(kv => kv.Key.Value.ToString(), kv => kv.Value));
+                .ToDictionary(kv => kv.Key.Value.ToString(), kv => kv.Value),
+            KnownAncestries: c.KnownAncestries.ToList(),
+            KnownSpecies:    c.KnownSpecies.ToList());
     }
 
     private static Dictionary<string, SettlementStubDto> MapSettlements(WorldState w)
@@ -621,6 +623,12 @@ internal static class WorldStateMapper
             civ.ActiveEmissaryCountByTarget[new CivId(int.Parse(kv.Key))] = kv.Value;
         foreach (var kv in dto.WarBattleWins)
             civ.WarBattleWins[new CivId(int.Parse(kv.Key))] = kv.Value;
+
+        // M17 17.1 — first contact
+        if (dto.KnownAncestries is not null)
+            foreach (var a in dto.KnownAncestries) civ.KnownAncestries.Add(a);
+        if (dto.KnownSpecies is not null)
+            foreach (var s in dto.KnownSpecies) civ.KnownSpecies.Add(s);
 
         return civ;
     }

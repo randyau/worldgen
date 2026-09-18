@@ -135,7 +135,10 @@ public sealed record CivilizationDto(
     Dictionary<string, CivContactDto> KnownCivs,
     Dictionary<string, int>           ActiveEmissaryCountByTarget,
     // M4 Phase 2 — war campaigns
-    Dictionary<string, int>           WarBattleWins);
+    Dictionary<string, int>           WarBattleWins,
+    // M17 17.1 — first contact
+    List<string>? KnownAncestries = null,
+    List<string>? KnownSpecies = null);
 
 // ─── Organization (M12) ────────────────────────────────────────────────────────
 // CivId defaults to 0 (CivId.None) so pre-M15.9 saves, which did not persist it, still load.

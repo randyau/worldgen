@@ -265,7 +265,15 @@ public enum EventType
     SeaVoyageEmbarked           = 5101,  // character departed a Port on a sea voyage
     SeaVoyageCompleted          = 5102,  // character reached the far shore
     // V2: SeaVoyageLost = 5103 — weather/sea-monster failure hook, not built yet
+
+    // M17 17.0 — land expedition events (5200-range), mirroring SeaVoyage's shape
+    LandExpeditionEmbarked      = 5200,  // ruler-delegated character set out for distant land
+    LandExpeditionCompleted     = 5201,  // character reached the far frontier and can found a city
+    LandExpeditionLost          = 5202,  // character was lost en route (killed; CharacterDied also fires)
+    // M17 17.1 — first contact (5200-range continued)
+    AncestryFirstContact        = 5203,  // a civ's territory/expedition met a settlement of an ancestry it had never met
+    SpeciesFirstEncountered     = 5204,  // a civ's character sighted a beast species for the first time
 }
 ```
 
-<!-- content-hash: f6e41ff0d6edee6a -->
+<!-- content-hash: 299ed6cb0a4e8da7 -->

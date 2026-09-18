@@ -55,7 +55,7 @@ Traced the systems M17 needs to extend or mirror:
 
 ## Phase plan
 
-- **17.0 — Land expedition goal.** New `GoalType.LandExpedition`, formed in
+- **17.0 — Land expedition goal.** ✅ Shipped 2026-09-17. New `GoalType.LandExpedition`, formed in
   `CharacterBehaviorPhase` analogous to `SeaVoyage`'s formation conditions but for characters
   facing a land frontier that is distant/hazardous rather than a coastline (config-gated distance
   threshold, new `SimConfig` section). Plain `MoveToTile` travel; a new resolve-tracking wrapper
@@ -65,7 +65,7 @@ Traced the systems M17 needs to extend or mirror:
   `LandExpeditionEmbarked` (5200), `LandExpeditionCompleted` (5201), `LandExpeditionLost` (5202).
   On success, the character gets a fresh `FoundCity` goal at the destination, same loop-closing
   pattern as `SeaVoyageCompleted`.
-- **17.1 — First contact.** Per-civ "known ancestries" record (new table, shaped like
+- **17.1 — First contact.** ✅ Shipped 2026-09-17. Per-civ "known ancestries" record (new table, shaped like
   `CivContact` but keyed by ancestry rather than civ), populated when an expedition or ordinary
   settlement founding brings a civ's territory adjacent to a settlement of an ancestry it has
   never met. New event `AncestryFirstContact` (5203). Beast-species first contact reuses the

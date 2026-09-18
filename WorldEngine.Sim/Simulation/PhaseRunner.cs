@@ -104,7 +104,7 @@ public sealed class PhaseRunner
         RunCharacterBehaviorPhase(world, pending, isAnnualTick);
         if (isAnnualTick)
         {
-            KnowledgePropagationPhase.Execute(world);
+            KnowledgePropagationPhase.Execute(world, pending);
             CivTracker.RunAnnualDiplomacy(world, pending);
             pending.AddRange(_territoryPhase.Execute(world));
             ArtifactDecayPhase.Execute(world, pending, _config.Artifacts);

@@ -1743,6 +1743,19 @@ public sealed class CharacterBehaviorPhase
         foreach (var e in world.GetEntitiesAt(c.Location))
         {
             if (e is not Entities.Beasts.LegendaryBeast beast || !beast.IsAlive) continue;
+
+            // M17 17.1 — first contact: sighting a species (not necessarily being attacked by
+            // it) is the encounter; this runs ahead of the aggression filter/attack roll below.
+            if (c.CivId.IsValid && world.Civilizations.TryGetValue(c.CivId, out var civ)
+                && civ.KnownSpecies.Add(beast.SpeciesId))
+            {
+                var contactPayload = JsonSerializer.Serialize(new SpeciesFirstEncounteredPayload(
+                    civ.Id.Value, civ.Name, c.Id.Value, c.Identity.Name, beast.SpeciesId, c.Location.X, c.Location.Y));
+                pending.Add(new PendingEvent(EventType.SpeciesFirstEncountered, c.Location, null, contactPayload,
+                    new[] { c.Id.Value },
+                    ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: civ.Id.Value));
+            }
+
             if (beast.Aggression < _cfg.BeastEncounterAggressionMin) continue;
 
             float roll = WorldRng.FloatAt(world.WorldSeed, tick,

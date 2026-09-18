@@ -169,6 +169,8 @@ public sealed class Civilization
     public Dictionary<CivId, int> WarBattleWins { get; } = new();
     public Dictionary<CivId, CivContact> KnownCivs { get; } = new();
     public Dictionary<CivId, int> ActiveEmissaryCountByTarget { get; } = new();
+    public HashSet<string> KnownAncestries { get; } = new();
+    public HashSet<string> KnownSpecies { get; } = new();
 }
 ```
 
@@ -287,4 +289,4 @@ public sealed record CharacterWatchSnapshot(
     IReadOnlyList<GoalWatchEntry> Goals);
 ```
 
-<!-- content-hash: 136444ca859e5093 -->
+<!-- content-hash: fecbf1dfb73acae7 -->

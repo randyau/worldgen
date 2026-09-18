@@ -186,7 +186,7 @@ public class CivAwarenessTests
         AddSettlement(civ1.Id, new TileCoord(5,  10), 100, world);
         AddSettlement(civ2.Id, new TileCoord(30, 10), 100, world);
 
-        KnowledgePropagationPhase.Execute(world);
+        KnowledgePropagationPhase.Execute(world, new List<PendingEvent>());
 
         civ1.KnownCivs.Should().ContainKey(civ2.Id,
             "Civ1 and Civ2 are 25 tiles apart, within knowledge_spread_radius=30");
@@ -207,7 +207,7 @@ public class CivAwarenessTests
         AddSettlement(civ1.Id, new TileCoord(5,  10), 100, world);
         AddSettlement(civ2.Id, new TileCoord(55, 10), 100, world);
 
-        KnowledgePropagationPhase.Execute(world);
+        KnowledgePropagationPhase.Execute(world, new List<PendingEvent>());
 
         civ1.KnownCivs.Should().NotContainKey(civ2.Id,
             "50-tile distance exceeds knowledge_spread_radius=30");
@@ -231,7 +231,7 @@ public class CivAwarenessTests
 
         // Run 6 decay ticks (0.5 / 0.1 = 5 ticks to reach 0, +1 for buffer)
         for (int i = 0; i < 6; i++)
-            KnowledgePropagationPhase.Execute(world);
+            KnowledgePropagationPhase.Execute(world, new List<PendingEvent>());
 
         civ1.KnownCivs.Should().NotContainKey(civ2.Id,
             "contact should be removed after confidence decays to 0");
@@ -699,7 +699,7 @@ public class CivAwarenessTests
         AddSettlement(civD.Id, new TileCoord(95, 5), 100, world);
 
         // One proximity pass — adjacent pairs learn of each other
-        KnowledgePropagationPhase.Execute(world);
+        KnowledgePropagationPhase.Execute(world, new List<PendingEvent>());
 
         civA.KnownCivs.Should().ContainKey(civB.Id, "A and B are within spread radius");
         civB.KnownCivs.Should().ContainKey(civA.Id, "symmetric");
@@ -717,7 +717,7 @@ public class CivAwarenessTests
             civC.CapitalTile, 0.8f, world);
 
         world.CurrentYear++;
-        KnowledgePropagationPhase.Execute(world);
+        KnowledgePropagationPhase.Execute(world, new List<PendingEvent>());
 
         // B now has WandererMet of C, and B has Rumor of A → A should learn of C via chain
         civA.KnownCivs.Should().ContainKey(civC.Id,
@@ -761,7 +761,7 @@ public class CivAwarenessTests
         for (int year = 0; year < 20 && !tradeFired; year++)
         {
             world.CurrentYear = year;
-            KnowledgePropagationPhase.Execute(world);
+            KnowledgePropagationPhase.Execute(world, new List<PendingEvent>());
             CivTracker.RunEmissaryDispatch(world, allPending);
 
             // Advance to any arrival year

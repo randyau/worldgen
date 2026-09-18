@@ -132,6 +132,19 @@ public sealed class Civilization
     /// </summary>
     public Dictionary<CivId, int> ActiveEmissaryCountByTarget { get; } = new();
 
+    // ─── M17 17.1 — first contact ─────────────────────────────────────────────
+    // Deliberately simpler than KnownCivs/CivContact (no source/confidence/decay tracking):
+    // first contact with an ancestry or beast species is a one-time narrative flag, not an
+    // ongoing knowledge relationship a civ needs to refresh.
+
+    /// <summary>AncestryConfig ids this civ has ever met a settlement of. Set on
+    /// AncestryFirstContact; never removed.</summary>
+    public HashSet<string> KnownAncestries { get; } = new();
+
+    /// <summary>LegendaryBeast SpeciesId values this civ has ever sighted. Set on
+    /// SpeciesFirstEncountered; never removed.</summary>
+    public HashSet<string> KnownSpecies { get; } = new();
+
     public bool InPeaceCooldownWith(CivId other, int currentYear, int cooldownYears, int warExhaustionPerWar = 0)
     {
         if (!PeaceTreaties.TryGetValue(other, out int peaceYear)) return false;

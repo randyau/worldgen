@@ -1,6 +1,8 @@
+using System.Text.Json;
 using WorldEngine.Sim.Civilizations;
 using WorldEngine.Sim.Config;
 using WorldEngine.Sim.Core;
+using WorldEngine.Sim.Events;
 using WorldEngine.Sim.World;
 
 namespace WorldEngine.Sim.Simulation.Phases;
@@ -25,7 +27,7 @@ public static class KnowledgePropagationPhase
     /// 2. Confidence decay for contacts not refreshed this tick
     /// 3. Rumor chaining (one hop from non-Rumor sources only)
     /// </summary>
-    public static void Execute(WorldState world)
+    public static void Execute(WorldState world, List<PendingEvent> pending)
     {
         var cfg = world.SimConfig.Emissary;
 
@@ -45,7 +47,7 @@ public static class KnowledgePropagationPhase
         // Track which contacts were refreshed this year so we can decay the rest
         var refreshed = new HashSet<(CivId From, CivId To)>();
 
-        RunProximityRumors(world, activeCivs, byCiv, cfg, refreshed);
+        RunProximityRumors(world, activeCivs, byCiv, cfg, refreshed, pending);
         RunConfidenceDecay(activeCivs, cfg, refreshed, world.CurrentYear);
         RunRumorChaining(world, activeCivs, cfg);
     }
@@ -57,7 +59,8 @@ public static class KnowledgePropagationPhase
         List<Civilization> activeCivs,
         Dictionary<CivId, List<TileCoord>> byCiv,
         EmissaryConfig cfg,
-        HashSet<(CivId, CivId)> refreshed)
+        HashSet<(CivId, CivId)> refreshed,
+        List<PendingEvent> pending)
     {
         int r = cfg.KnowledgeSpreadRadius;
         int rSq = r * r;
@@ -91,7 +94,23 @@ public static class KnowledgePropagationPhase
 
             refreshed.Add((civA.Id, civB.Id));
             refreshed.Add((civB.Id, civA.Id));
+
+            // M17 17.1 — same proximity check doubles as ancestry first contact: each civ
+            // learns of the other's ancestry the moment they're close enough for rumor spread.
+            SeedAncestryFirstContact(civA, civB, pending);
+            SeedAncestryFirstContact(civB, civA, pending);
         }
+    }
+
+    private static void SeedAncestryFirstContact(Civilization knower, Civilization known, List<PendingEvent> pending)
+    {
+        string? ancestryId = known.CulturalProfile?.AncestryId;
+        if (string.IsNullOrEmpty(ancestryId) || !knower.KnownAncestries.Add(ancestryId)) return;
+
+        var payload = JsonSerializer.Serialize(new AncestryFirstContactPayload(
+            knower.Id.Value, knower.Name, ancestryId, known.CapitalTile.X, known.CapitalTile.Y));
+        pending.Add(new PendingEvent(EventType.AncestryFirstContact, known.CapitalTile, null, payload,
+            Array.Empty<long>(), CivId: knower.Id.Value));
     }
 
     // ─── 2. Confidence decay ──────────────────────────────────────────────────
