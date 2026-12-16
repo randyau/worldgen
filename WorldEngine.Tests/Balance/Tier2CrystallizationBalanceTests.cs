@@ -1,3 +1,4 @@
+using Xunit.Abstractions;
 using System.Diagnostics;
 using WorldEngine.Sim.Core;
 using WorldEngine.Sim.Entities.Beasts;
@@ -36,6 +37,10 @@ namespace WorldEngine.Tests.Balance;
 [Trait("Category", "Balance")]
 public class Tier2CrystallizationBalanceTests
 {
+    private readonly ITestOutputHelper _out;
+
+    public Tier2CrystallizationBalanceTests(ITestOutputHelper output) => _out = output;
+
     private static readonly int[] Seeds = [42, 777, 9999];
     private const int Years = 300;
 
@@ -71,6 +76,9 @@ public class Tier2CrystallizationBalanceTests
             int tier1Count   = world.Entities.Characters.Count;
             int tier2Count   = world.Entities.Tier2Chars.Count;
             int edgeCount    = world.Relationships.EdgeCount;
+
+            _out.WriteLine($"OBSERVED seed={seed} CharacterCrystallized={crystallized} band=[{CrystallizedMin}, {CrystallizedMax}] " +
+                $"tier1={tier1Count} tier2={tier2Count} edges={edgeCount}");
 
             if (crystallized < CrystallizedMin || crystallized > CrystallizedMax)
                 failures.Add($"seed={seed} CharacterCrystallized={crystallized} outside [{CrystallizedMin}, {CrystallizedMax}]");

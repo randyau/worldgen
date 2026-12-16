@@ -1,3 +1,4 @@
+using Xunit.Abstractions;
 using WorldEngine.Sim.Core;
 using WorldEngine.Sim.Entities.Beasts;
 using WorldEngine.Sim.Entities.Characters;
@@ -92,6 +93,10 @@ namespace WorldEngine.Tests.Balance;
 [Trait("Category", "Balance")]
 public class M13RelationshipEventBalanceTests
 {
+    private readonly ITestOutputHelper _out;
+
+    public M13RelationshipEventBalanceTests(ITestOutputHelper output) => _out = output;
+
     private static readonly int[] Seeds = [42, 777, 9999];
     private const int Years = 300;
 
@@ -186,6 +191,7 @@ public class M13RelationshipEventBalanceTests
             foreach (var (type, band) in Bands)
             {
                 int count = eventStore.CountEventsOfType(type.ToString());
+                _out.WriteLine($"OBSERVED seed={seed} {type}={count} band=[{band.Min}, {band.Max}]");
                 if (count < band.Min || count > band.Max)
                     failures.Add($"seed={seed} {type}={count} outside [{band.Min}, {band.Max}]");
             }

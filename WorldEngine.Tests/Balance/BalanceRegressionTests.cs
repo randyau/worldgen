@@ -1,3 +1,4 @@
+using Xunit.Abstractions;
 using Tomlyn;
 using Tomlyn.Model;
 using WorldEngine.Sim.Config;
@@ -26,6 +27,10 @@ namespace WorldEngine.Tests.Balance;
 [Trait("Category", "Balance")]
 public class BalanceRegressionTests
 {
+    private readonly ITestOutputHelper _out;
+
+    public BalanceRegressionTests(ITestOutputHelper output) => _out = output;
+
     // Seeds chosen to be a small representative set.
     // Calibration was run with {42, 777, 9999}; use 2 here to keep nightly runtime
     // under ~4 minutes (~100s per seed at 300 years, Release build).
@@ -45,6 +50,9 @@ public class BalanceRegressionTests
         foreach (int seed in Seeds)
         {
             var metrics = RunAndGetYear300Row(seed);
+            _out.WriteLine($"OBSERVED seed={seed} civs={metrics.ActiveCivs} pop={metrics.WorldPopulation} " +
+                $"settlements={metrics.SettlementsTotal} food={metrics.MeanFoodRatio:F2} wellbeing={metrics.MeanWellbeing:F2} " +
+                $"diseases={metrics.ActiveDiseases} wars={metrics.WarsActive} maxCities={metrics.MaxCitiesPerCivActual}");
 
             // ── active_civs ────────────────────────────────────────────────────
             CheckRange(failures, $"seed={seed} active_civs", metrics.ActiveCivs,
