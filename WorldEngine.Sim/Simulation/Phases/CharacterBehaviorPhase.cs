@@ -1418,6 +1418,8 @@ public sealed class CharacterBehaviorPhase
             case ICivCommand:
                 CivTracker.Resolve(cmd, world, pending, _simCfg.SettlementNames);
                 break;
+            default:
+                throw new InvalidOperationException($"No resolver for command {cmd.GetType().Name}.");
         }
     }
 

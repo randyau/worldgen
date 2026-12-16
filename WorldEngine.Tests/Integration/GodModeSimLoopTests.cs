@@ -49,6 +49,30 @@ public class GodModeSimLoopTests
     }
 
     [Fact]
+    public void EveryCommandInTheCommandsNamespace_HasASimLoopHandler()
+    {
+        var (loop, world, land) = Build();
+        var nobody = new EntityId(999_999);
+        ICommand[] commands =
+        [
+            new SetSimSpeed(SimSpeed.Normal), new PauseToggle(), new StepOneTick(), new SetInspectedTile(land),
+            new SetActiveOverlay(default), new WatchEntity(nobody), new SaveWorld(Path.Combine(Path.GetTempPath(), "we-cmd-test")),
+            new EnterSpotlight(nobody), new SetSpotlightMoveIntent(land), new SetSpotlightGoalIntent(default),
+            new SetSpotlightSocialIntent(nobody), new ExitSpotlight(),
+            new AuthorPlaceArtifact(land, default, null), new AuthorTriggerDisaster(land, default),
+            new AuthorSpawnCharacter(land, null), new AuthorNudgeCharacter(nobody, default),
+            new ModifyLocalTile(default, default, default, "{}"),
+        ];
+        var declared = typeof(ICommand).Assembly.GetTypes()
+            .Where(t => t.Namespace == "WorldEngine.Sim.Commands" && typeof(ICommand).IsAssignableFrom(t) && !t.IsAbstract);
+
+        commands.Select(c => c.GetType()).Should().BeEquivalentTo(declared, "new commands belong in this list");
+        foreach (var command in commands)
+            loop.Invoking(l => l.ApplyCommand(command)).Should().NotThrow(command.GetType().Name);
+        loop.Stop();
+    }
+
+    [Fact]
     public void SpawnCommand_ThroughSimLoop_AddsCharacter()
     {
         var (loop, world, land) = Build();

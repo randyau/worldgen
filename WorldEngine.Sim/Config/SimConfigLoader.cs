@@ -46,7 +46,10 @@ public static class SimConfigLoader
     {
         var resolvedPath = path ?? FindConfigFile();
         if (resolvedPath is null || !File.Exists(resolvedPath))
+        {
+            Console.Error.WriteLine($"[Config] {path ?? "sim_config.toml"} not found; using built-in defaults, which differ from the shipped file.");
             return SimConfig.Default();
+        }
 
         var baseToml = File.ReadAllText(resolvedPath);
 

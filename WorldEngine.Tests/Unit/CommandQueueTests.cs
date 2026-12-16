@@ -12,7 +12,7 @@ public class CommandQueueTests
         var queue = new CommandQueue();
         queue.Enqueue(new SetSimSpeed(SimSpeed.Fast));
         queue.Enqueue(new PauseToggle());
-        queue.Enqueue(new SetViewport(0, 0, 80, 60));
+        queue.Enqueue(new SetInspectedTile(null));
 
         var drained = queue.DrainAll().ToList();
         drained.Should().HaveCount(3, "three commands were enqueued");
@@ -46,7 +46,7 @@ public class CommandQueueTests
             new SetSimSpeed(SimSpeed.Normal),
             new PauseToggle(),
             new StepOneTick(),
-            new SetViewport(0, 0, 80, 60),
+            new SetInspectedTile(null),
             new SetInspectedTile(new TileCoord(5, 10)),
             new SetActiveOverlay(OverlayType.Temperature),
         ];

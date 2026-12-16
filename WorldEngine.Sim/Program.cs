@@ -49,6 +49,13 @@ logger.LogInformation("Headless runner — seed={Seed}, years={Years}, out={Out}
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
+// A config named on the command line must exist; falling back would silently run a different sim.
+if (configPath is not null && !File.Exists(configPath))
+{
+    Console.Error.WriteLine($"Config file not found: {configPath}");
+    Environment.Exit(1);
+}
+
 SimConfigLoader.StrictMode = false; // headless runner: warn but don't throw on unbound keys
 var simConfig = SimConfigLoader.Load(configPath, profileName, overrides.Count > 0 ? overrides : null);
 

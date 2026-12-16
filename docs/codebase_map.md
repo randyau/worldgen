@@ -17,7 +17,7 @@ One-line description of every non-trivial source file. Check here before running
 
 ## WorldEngine.Sim/Commands/
 - `AuthoringCommands.cs` — Player-authored God Mode commands. Each represents a single intentional act that bypasses normal simulation probability and is stamped IsGodMode = true in the resulting SimEvent. All fields are value-type only (no callbacks/delegates).
-- `PlayerCommands.cs` — UI-to-sim command records: SetSimSpeed, PauseToggle, StepOneTick, SetViewport (no-op); routed via CommandQueue.
+- `PlayerCommands.cs` — UI-to-sim command records: SetSimSpeed, PauseToggle, StepOneTick and friends; routed via CommandQueue.
 - `SpotlightCommands.cs` — Player spotlight commands (M7+). Each command represents a player intent for controlling or influencing a specific character. All fields are value-type only.
 
 ## WorldEngine.Sim/Config/

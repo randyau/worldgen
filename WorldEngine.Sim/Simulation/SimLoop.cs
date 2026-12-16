@@ -235,6 +235,8 @@ public sealed class SimLoop
                 if (_world.SpotlightIntent is not null)
                     _world.SpotlightIntent.SocialTarget = si.TargetCharacterId;
                 break;
+            default:
+                throw new InvalidOperationException($"SimLoop has no handler for command {cmd.GetType().Name}.");
         }
     }
 

@@ -126,6 +126,8 @@ public static partial class CivTracker
                 ResolveContributeToTreasury(ct, world, pending); break;
             case WithdrawFromTreasury wt:
                 ResolveWithdrawFromTreasury(wt, world, pending); break;
+            default:
+                throw new InvalidOperationException($"No resolver for command {cmd.GetType().Name}.");
         }
     }
 

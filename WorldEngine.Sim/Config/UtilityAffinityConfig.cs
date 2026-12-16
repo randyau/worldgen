@@ -36,10 +36,10 @@ public sealed class UtilityAffinityConfig
 /// </summary>
 public sealed class UtilityAffinityTables
 {
-    // Number of GoalType enum values. Increase if new values are added.
-    private const int GoalCount   = 21;
-    // Number of ActionType values in UtilityScorer's private enum.
-    private const int ActionCount = 23;
+    private static readonly Dictionary<string, int> GoalNames   = SnakeCaseNames<GoalType>();
+    private static readonly Dictionary<string, int> ActionNames = SnakeCaseNames<ActionType>();
+    private static readonly int GoalCount   = GoalNames.Count;
+    private static readonly int ActionCount = ActionNames.Count;
     // Need index constants (must match UtilityScorer.NeedIndex).
     internal const int NI_Food      = 0;
     internal const int NI_Safety    = 1;
@@ -76,10 +76,10 @@ public sealed class UtilityAffinityTables
     {
         foreach (var (goalName, actionMap) in raw)
         {
-            if (!TryParseGoal(goalName, out int gi)) continue;
+            int gi = Lookup(GoalNames, goalName, "goal");
             foreach (var (actionName, weight) in actionMap)
             {
-                if (!TryParseAction(actionName, out int ai)) continue;
+                int ai = Lookup(ActionNames, actionName, "action");
                 GoalAffinity[gi, ai] = weight;
             }
         }
@@ -93,7 +93,7 @@ public sealed class UtilityAffinityTables
 
         foreach (var (actionName, needMap) in raw)
         {
-            if (!TryParseAction(actionName, out int ai)) continue;
+            int ai = Lookup(ActionNames, actionName, "action");
             foreach (var (needName, coeff) in needMap)
             {
                 if (needName == "_default")
@@ -101,79 +101,27 @@ public sealed class UtilityAffinityTables
                     ActionNeedsDefault[ai] = coeff;
                     continue;
                 }
-                if (!TryParseNeed(needName, out int ni)) continue;
+                if (!TryParseNeed(needName, out int ni))
+                    throw new InvalidOperationException($"Unknown need '{needName}' in [utility_affinity].");
                 ActionNeedsCoeff[ai, ni] = coeff;
             }
         }
     }
 
-    // ─── Enum parsers ─────────────────────────────────────────────────────────
+    // ─── Name parsers ─────────────────────────────────────────────────────────
 
-    private static bool TryParseGoal(string name, out int index)
-    {
-        // Map TOML snake_case names to GoalType enum values.
-        // Enum.TryParse compares by member name (PascalCase), not snake_case, so we use a manual switch.
-        index = name.ToLowerInvariant() switch
-        {
-            "survive"           => (int)GoalType.Survive,
-            "security"          => (int)GoalType.Security,
-            "acquire"           => (int)GoalType.Acquire,
-            "flee"              => (int)GoalType.Flee,
-            "endure"            => (int)GoalType.Endure,
-            "dominance"         => (int)GoalType.Dominance,
-            "alliance"          => (int)GoalType.Alliance,
-            "unify"             => (int)GoalType.Unify,
-            "bond"              => (int)GoalType.Bond,
-            "protect"           => (int)GoalType.Protect,
-            "avenge"            => (int)GoalType.Avenge,
-            "grieve"            => (int)GoalType.Grieve,
-            "create"            => (int)GoalType.Create,
-            "found_city"        => (int)GoalType.FoundCity,
-            "build_improvement" => (int)GoalType.BuildImprovement,
-            "found_religion"    => (int)GoalType.FoundReligion,
-            "slay_beast"        => (int)GoalType.SlayBeast,
-            "covet_artifact"    => (int)GoalType.CovetArtifact,
-            "sea_voyage"        => (int)GoalType.SeaVoyage,
-            "pilgrimage"        => (int)GoalType.Pilgrimage,
-            "land_expedition"   => (int)GoalType.LandExpedition,
-            _                   => -1,
-        };
-        return index >= 0;
-    }
+    private static Dictionary<string, int> SnakeCaseNames<TEnum>() where TEnum : struct, Enum =>
+        Enum.GetValues<TEnum>().ToDictionary(
+            v => string.Concat(v.ToString().Select((ch, i) =>
+                char.IsUpper(ch) && i > 0 ? "_" + char.ToLowerInvariant(ch) : char.ToLowerInvariant(ch).ToString())),
+            v => Convert.ToInt32(v),
+            StringComparer.OrdinalIgnoreCase);
 
-    private static bool TryParseAction(string name, out int index)
-    {
-        // ActionType is a private enum inside UtilityScorer; we replicate its order here.
-        // Order must stay in sync with UtilityScorer.ActionType enum definition.
-        index = name.ToLowerInvariant() switch
-        {
-            "rest"              => 0,
-            "travel"            => 1,
-            "establish"         => 2,
-            "ally"              => 3,
-            "negotiate"         => 4,
-            "rivalry"           => 5,
-            "war"               => 6,
-            "raid"              => 7,
-            "create"            => 8,
-            "flee"              => 9,
-            "build_improvement" => 10,
-            "found_city"        => 11,
-            "hunt_beast"        => 12,
-            "sea_voyage"        => 13,
-            "marry"             => 14,
-            "grant_aid"         => 15,
-            "forgive_debt"      => 16,
-            "placate"           => 17,
-            "defect"            => 18,
-            "contribute_to_treasury" => 19,
-            "withdraw_from_treasury" => 20,
-            "pilgrimage"        => 21,
-            "land_expedition"   => 22,
-            _                   => -1,
-        };
-        return index >= 0;
-    }
+    // A misspelled name would otherwise just leave a weight at zero.
+    private static int Lookup(Dictionary<string, int> names, string name, string kind) =>
+        names.TryGetValue(name, out int index)
+            ? index
+            : throw new InvalidOperationException($"Unknown {kind} '{name}' in [utility_affinity].");
 
     private static bool TryParseNeed(string name, out int index)
     {

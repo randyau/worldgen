@@ -581,21 +581,6 @@ public sealed class UtilityScorer
         return actions;
     }
 
-    // DECISION: ActionType is a private enum keeping the same integer indices as before.
-    // UtilityAffinityTables.TryParseAction maps TOML names to these integer indices directly,
-    // so adding a new ActionType requires updating both here and in TryParseAction.
-    private enum ActionType
-    {
-        Rest, Travel, Establish, Ally, Negotiate, Rivalry, War, Raid, Create, Flee,
-        BuildImprovement, FoundCity, HuntBeast, SeaVoyage, Marry, GrantAid, ForgiveDebt, Placate, Defect,
-        // M14 14.4 — decision 9's two treasury commands (appended at the end so existing
-        // UtilityAffinityTables indices/TOML entries are unaffected).
-        ContributeToTreasury, WithdrawFromTreasury,
-        // M15 15.4 — pilgrimage (appended at the end, same reason)
-        Pilgrimage,
-        // M17 17.0 — land expedition (appended at the end, same reason)
-        LandExpedition
-    }
 
     // covet→conflict seam: GoalAdvancement already boosts War/Raid actions when a character has
     // a CovetArtifact goal, because GoalAffinity[CovetArtifact, War] and [CovetArtifact, Raid]
