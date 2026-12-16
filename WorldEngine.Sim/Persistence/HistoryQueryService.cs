@@ -22,9 +22,23 @@ public sealed class HistoryQueryService : IHistoryQuery
     private readonly Dictionary<long, CivSummary>       _civCache  = new();
     private readonly Dictionary<long, CharacterSummary> _charCache = new();
 
-    internal HistoryQueryService(SqliteConnection conn)
+    private readonly Func<int> _summaryVersion;
+    private int _cachedVersion;
+
+    internal HistoryQueryService(SqliteConnection conn, Func<int> summaryVersion)
     {
         _conn = conn;
+        _summaryVersion = summaryVersion;
+        _cachedVersion = summaryVersion();
+    }
+
+    private void DropStaleCaches()
+    {
+        int version = _summaryVersion();
+        if (version == _cachedVersion) return;
+        _civCache.Clear();
+        _charCache.Clear();
+        _cachedVersion = version;
     }
 
     // ── IHistoryQuery ───────────────────────────────────────────────────────────────────────────
@@ -33,6 +47,7 @@ public sealed class HistoryQueryService : IHistoryQuery
     public CivSummary? GetCivSummary(CivId civId)
     {
         long id = civId.Value;
+        DropStaleCaches();
         if (_civCache.TryGetValue(id, out var cached)) return cached;
 
         var row = _conn.QueryFirstOrDefault<CivSummaryRow>(
@@ -48,6 +63,7 @@ public sealed class HistoryQueryService : IHistoryQuery
     public CharacterSummary? GetCharacterSummary(EntityId charId)
     {
         long id = charId.Value;
+        DropStaleCaches();
         if (_charCache.TryGetValue(id, out var cached)) return cached;
 
         var row = _conn.QueryFirstOrDefault<CharacterSummaryRow>(

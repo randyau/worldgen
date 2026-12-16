@@ -12,7 +12,10 @@ namespace WorldEngine.Sim.Persistence;
 /// </summary>
 public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
 {
-    private readonly SqliteConnection _conn;
+    private readonly SqliteConnection _conn;     // writer: sim thread
+    private readonly string _dbPath;
+    private SqliteConnection? _reader;           // UI thread, file databases only
+    private int _summaryVersion;                 // bumped whenever summary tables change
 
     static EventStore()
     {
@@ -30,6 +33,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
             Cache = SqliteCacheMode.Private
         }.ToString();
 
+        _dbPath = dbPath;
         _conn = new SqliteConnection(connString);
         _conn.Open();
         InitializeSchema();
@@ -55,6 +59,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         _conn.Execute("DROP TABLE IF EXISTS LocalTileDeltas;");
         _conn.Execute("DROP VIEW  IF EXISTS EventsReadable;");
         InitializeSchema();
+        _summaryVersion++;
     }
 
     /// <summary>
@@ -303,6 +308,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         SummaryBuilder.BuildEras(_conn);
         CausalEdgeBuilder.BuildCausalEdges(_conn);
         SignificanceRescoringPass.Run(_conn);
+        Interlocked.Increment(ref _summaryVersion);
     }
 
     /// <summary>
@@ -350,7 +356,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
     /// </summary>
     public IReadOnlyList<LocalTileDelta> LoadLocalTileDeltas(ChunkCoord chunk)
     {
-        return _conn.Query<LocalTileDeltaRow>("""
+        return Reader.Query<LocalTileDeltaRow>("""
             SELECT LocalX, LocalY, ChangeType, PayloadJson FROM LocalTileDeltas
             WHERE WorldTileX = @WorldTileX AND WorldTileY = @WorldTileY
               AND ChunkX = @ChunkX AND ChunkY = @ChunkY;
@@ -443,11 +449,34 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
             new { typeName });
 
     /// <summary>
+    /// Connection for queries made off the sim thread. A SqliteConnection is not thread-safe, so
+    /// the UI reads through its own; WAL mode lets it read while the sim writes. An in-memory
+    /// database exists only on the writer connection, so tests share that one.
+    /// </summary>
+    private SqliteConnection Reader
+    {
+        get
+        {
+            if (_dbPath == ":memory:") return _conn;
+            if (_reader is null)
+            {
+                _reader = new SqliteConnection(_conn.ConnectionString);
+                _reader.Open();
+            }
+            return _reader;
+        }
+    }
+
+    /// <summary>Distinct event types already recorded.</summary>
+    public IReadOnlyList<EventType> GetRecordedTypes() =>
+        _conn.Query<int>("SELECT DISTINCT Type FROM Events;").Select(t => (EventType)t).ToList();
+
+    /// <summary>
     /// Returns a <see cref="IHistoryQuery"/> backed by the current database connection.
     /// Call <see cref="BuildSummaries"/> before using the returned service to ensure
     /// summary tables are populated.
     /// </summary>
-    public IHistoryQuery GetHistoryQuery() => new HistoryQueryService(_conn);
+    public IHistoryQuery GetHistoryQuery() => new HistoryQueryService(Reader, () => Volatile.Read(ref _summaryVersion));
 
     // ---- IHistoryGraphReadOnly ----
 
@@ -551,7 +580,11 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         _conn.Execute("PRAGMA wal_checkpoint(TRUNCATE);");
     }
 
-    public void Dispose() => _conn.Dispose();
+    public void Dispose()
+    {
+        _reader?.Dispose();
+        _conn.Dispose();
+    }
 
     // ---- helpers ----
 

@@ -35,6 +35,9 @@ public sealed class EventCache(int maxSize = 500)
 
     public bool ContainsType(EventType type) => _seenTypes.Contains(type);
 
+    /// <summary>Records that a type has occurred, before (or without) the event reaching the ring.</summary>
+    public void MarkSeen(EventType type) => _seenTypes.Add(type);
+
     public IReadOnlyList<SimEvent> GetByType(EventType type)
     {
         var result = new List<SimEvent>();

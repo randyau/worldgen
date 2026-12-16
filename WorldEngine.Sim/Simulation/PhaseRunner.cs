@@ -49,6 +49,9 @@ public sealed class PhaseRunner
         _config        = config;
         _eventStore    = eventStore;
         _eventCache    = eventCache;
+        // A loaded world already has history; its event types are not "first" again.
+        foreach (var type in eventStore.GetRecordedTypes())
+            eventCache.MarkSeen(type);
         _gate          = gate ?? new EventGate(config);
         _envPhase      = new EnvironmentalPhase(config);
         _entityPhase   = new EntityBehaviorPhase(
@@ -206,6 +209,8 @@ public sealed class PhaseRunner
             bool isFirst = !_eventCache.ContainsType(pe.Type);
             var (tier, impact) = SignificanceClassifier.Classify(pe.Type, pe.PayloadJson, isFirst);
             if (!_gate.ShouldRecord(pe.Type, tier)) continue;
+            // Mark now: the cache itself is only filled when the write batch flushes, many ticks on.
+            _eventCache.MarkSeen(pe.Type);
 
             var ev = new SimEvent
             {

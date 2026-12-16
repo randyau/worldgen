@@ -50,7 +50,7 @@ public sealed class SnapshotBuilder
             InspectedTile:               inspected,
             EntitySnapshots:             entitySnapshots,
             Settlements:                 settlements,
-            Ruins:                       world.Ruins,
+            Ruins:                       new Dictionary<TileCoord, RuinRecord>(world.Ruins),
             TerritoryMap:                territoryMap,
             ImprovementMap:              improvementMap,
             GlobalTemperatureAnomaly:    world.GlobalTemperatureAnomaly,
@@ -255,7 +255,7 @@ public sealed class SnapshotBuilder
             : Array.Empty<ResourceDeposit>();
 
         var disasters = world.ActiveTileDisasters.TryGetValue(coord, out var dis)
-            ? (IReadOnlyList<ActiveDisaster>)dis
+            ? (IReadOnlyList<ActiveDisaster>)dis.ToArray()
             : Array.Empty<ActiveDisaster>();
 
         var tileHeight = world.TileGrid.TileHeight;
