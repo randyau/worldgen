@@ -63,7 +63,7 @@ One-line description of every non-trivial source file. Check here before running
 - `UtilityAffinityConfig.cs` — Configures the two UtilityScorer lookup tables: 1. Goal → action affinity weights (how well each action advances each goal type). 2. Action base-score need-weights (how much each need's deficit drives each action). TOML section: [utility_affinity] Sub-tables: [utility_affinity.goal_affinity] — goal-name → { action-name = weight } [utility_affinity.action_needs] — action-name → { need-name = coefficient, _default = fallback } Unmapped (goal, action) pairs default to 0.0. Unmapped action need-weights use _default (0.1 for the original fallback, 0.0 for unlisted actions).
 - `WarConfig.cs` — All war-system configuration — consolidated from [character] + [war] in D5. Loaded from the [war] section of sim_config.toml.
 - `WildlifeRiskConfig.cs` — Per-biome wildlife-raid risk multiplier table (D3 extraction from PopulationDynamicsPhase). TOML section: [wildlife_risk] Each key is a BiomeType name in snake_case (e.g. tropical_rainforest, boreal_forest). The value is a float multiplier applied to WorldEngine.Sim.Config.SettlementConfig.WildlifeAttackBaseChance. Design rationale (from PopulationDynamicsPhase comment): Dense cover (forest, swamp) gives predators ambush advantage — multipliers above 1.0. Open terrain (plains, savanna, desert) provides visibility — multipliers below 1.0. The default for unlisted biomes is 0.6 (matches the original _ => 0.6f fallback). TOML section: [wildlife_risk]
-- `WorldGenConfig.cs` — World generation parameters: tile size, world dimensions, chunk size, and per-subsystem generation configs.
+- `WorldGenConfig.cs` — World generation parameters: magic, fertility noise, and per-subsystem generation configs.
 
 ## WorldEngine.Sim/Core/
 - `CommandQueue.cs` — Unbounded channel connecting the UI thread (Enqueue) to the sim thread (DrainAll). Thread-safe by Channel design — no additional locking needed.
@@ -121,6 +121,7 @@ One-line description of every non-trivial source file. Check here before running
 - `Tier2Character.cs` — A named Tier 2 character — specialist or authority figure below hero/ruler status. Uses simplified 4-need model and fixed role behaviors instead of utility scoring.
 - `Tier2Role.cs` — Specialist role enum for Tier2 characters: General, Governor, Merchant, Scholar, Physician, Artisan.
 - `Tier2Spawner.cs` — Populates the world with Tier 2 characters proportional to settlement population at world start.
+- `TravelGoals.cs` — Table of goals pursued by stepping toward GoalData.TargetTile; add new journey types here.
 - `UtilityScorer.cs` — Scores candidate actions for a Tier 1 character and selects one via softmax. Holds pre-baked lookup tables (goal→action affinity, action need-weights) built once at construction from WorldEngine.Sim.Config.UtilityAffinityConfig.
 
 ## WorldEngine.Sim/Events/

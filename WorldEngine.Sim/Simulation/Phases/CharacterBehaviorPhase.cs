@@ -358,13 +358,7 @@ public sealed class CharacterBehaviorPhase
                 }
                 else
                 {
-                    goal = new GoalData
-                    {
-                        Type       = GoalType.FoundCity,
-                        Priority   = 0.9f,
-                        StaleSince = (int)tick,
-                        FormedTick = (int)tick
-                    };
+                    goal = GoalData.FoundCity(tick, 0.9f);
                 }
                 born.Goals.Add(goal);
                 // Re-read stub in case it was updated earlier this tick
@@ -1476,13 +1470,7 @@ public sealed class CharacterBehaviorPhase
                 ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
 
             // Closing the loop, same as SeaVoyage's arrival — reuse the existing founding flow.
-            c.Goals.Add(new GoalData
-            {
-                Type       = GoalType.FoundCity,
-                Priority   = 0.9f,
-                StaleSince = (int)tick,
-                FormedTick = (int)tick
-            });
+            c.Goals.Add(GoalData.FoundCity(tick, 0.9f));
         }
 
         if (voyageGoal == null) return;
@@ -1508,13 +1496,7 @@ public sealed class CharacterBehaviorPhase
             // Closing the loop: a delegate who crossed the water is here to found a city, same as
             // any other FoundCity delegate — reuse the existing flow rather than a second founding
             // mechanism (see m11_phase2_delegation_behavior.md).
-            c.Goals.Add(new GoalData
-            {
-                Type       = GoalType.FoundCity,
-                Priority   = 0.9f,
-                StaleSince = (int)tick,
-                FormedTick = (int)tick
-            });
+            c.Goals.Add(GoalData.FoundCity(tick, 0.9f));
         }
     }
 

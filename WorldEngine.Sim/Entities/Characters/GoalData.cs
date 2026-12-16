@@ -88,4 +88,14 @@ public sealed class GoalData
     /// Zero-valued for all other goal types.
     /// </summary>
     public ArtifactId CovetedArtifactId { get; set; }
+
+    /// <summary>A new goal to found a settlement, formed on <paramref name="tick"/>.</summary>
+    public static GoalData FoundCity(long tick, float priority, float intensity = 0f) => new()
+    {
+        Type       = GoalType.FoundCity,
+        Priority   = priority,
+        Intensity  = intensity,
+        StaleSince = (int)tick,
+        FormedTick = (int)tick,
+    };
 }

@@ -529,43 +529,21 @@ public sealed class UtilityScorer
             }
         }
 
-        // SeaVoyage — step toward the goal's TargetTile (a far-shore coastal tile precomputed by
-        // whoever seeded the goal — see FindVoyageDestination), allowed to cross shallow-ocean
-        // tiles unlike every other move. Disabled entirely when the config toggle is off.
-        if (world.SimConfig.Seafaring.OceanCrossingEnabled)
+        // Journeys — one greedy step toward the goal's TargetTile. Sea voyages alone may cross
+        // shallow ocean, and only while the seafaring toggle is on.
+        foreach (var travel in TravelGoal.All)
         {
-            var voyageGoal = c.Goals.FirstOrDefault(g => g.Type == GoalType.SeaVoyage && !g.IsComplete && g.TargetTile.HasValue);
-            if (voyageGoal != null && c.Location != voyageGoal.TargetTile!.Value)
-            {
-                var step = StepTowardAllowingShallowOcean(c.Location, voyageGoal.TargetTile.Value, world);
-                if (step.HasValue)
-                    actions.Add(new(new MoveToTile(c.Id, step.Value),
-                        Score(c, ActionType.SeaVoyage, c.Personality.Ambition, world, cfg)));
-            }
-        }
+            if (travel.CrossesShallowOcean && !world.SimConfig.Seafaring.OceanCrossingEnabled) continue;
 
-        // Pilgrimage (M15 15.4) — step toward the goal's TargetTile (the character's religion's
-        // HomeSettlementCoord, set when the religion was founded/schismed). Ordinary land travel,
-        // no ocean-crossing allowance — mirrors SeaVoyage's shape without its shallow-ocean rule.
-        var pilgrimageGoal = c.Goals.FirstOrDefault(g => g.Type == GoalType.Pilgrimage && !g.IsComplete && g.TargetTile.HasValue);
-        if (pilgrimageGoal != null && c.Location != pilgrimageGoal.TargetTile!.Value)
-        {
-            var step = StepToward(c.Location, pilgrimageGoal.TargetTile.Value, world);
+            var goal = c.Goals.FirstOrDefault(g => g.Type == travel.Goal && !g.IsComplete && g.TargetTile.HasValue);
+            if (goal == null || c.Location == goal.TargetTile!.Value) continue;
+
+            var step = travel.CrossesShallowOcean
+                ? StepTowardAllowingShallowOcean(c.Location, goal.TargetTile.Value, world)
+                : StepToward(c.Location, goal.TargetTile.Value, world);
             if (step.HasValue)
                 actions.Add(new(new MoveToTile(c.Id, step.Value),
-                    Score(c, ActionType.Pilgrimage, c.Skills.Piety, world, cfg)));
-        }
-
-        // LandExpedition (M17 17.0) — step toward the goal's TargetTile, ordinary land travel,
-        // no ocean-crossing allowance — mirrors Pilgrimage's shape. The lost-expedition risk roll
-        // lives in ResolveMoveWithVoyageTracking, not here (this only picks the step).
-        var expeditionGoal = c.Goals.FirstOrDefault(g => g.Type == GoalType.LandExpedition && !g.IsComplete && g.TargetTile.HasValue);
-        if (expeditionGoal != null && c.Location != expeditionGoal.TargetTile!.Value)
-        {
-            var step = StepToward(c.Location, expeditionGoal.TargetTile.Value, world);
-            if (step.HasValue)
-                actions.Add(new(new MoveToTile(c.Id, step.Value),
-                    Score(c, ActionType.LandExpedition, c.Personality.Ambition, world, cfg)));
+                    Score(c, travel.Action, travel.Drive(c), world, cfg)));
         }
 
         // FleeRegion — available when character has a Flee goal and Wellbeing < 0

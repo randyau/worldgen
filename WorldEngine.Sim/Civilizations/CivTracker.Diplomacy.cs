@@ -261,14 +261,7 @@ public static partial class CivTracker
 
             if (best == null) continue;
 
-            best.Goals.Add(new GoalData
-            {
-                Type       = GoalType.FoundCity,
-                Priority   = bestAmbition * 0.9f,
-                Intensity  = bestAmbition,
-                StaleSince = (int)world.CurrentTick,
-                FormedTick = (int)world.CurrentTick,
-            });
+            best.Goals.Add(GoalData.FoundCity(world.CurrentTick, bestAmbition * 0.9f, bestAmbition));
 
             // Log as a GoalFormed event so it appears in the history graph
             var payload = System.Text.Json.JsonSerializer.Serialize(new
@@ -318,13 +311,7 @@ public static partial class CivTracker
             if (founderOrdinal > 0)
                 founder.Identity = founder.Identity with { NameOrdinal = founderOrdinal };
 
-            founder.Goals.Add(new GoalData
-            {
-                Type       = GoalType.FoundCity,
-                Priority   = 1.0f,
-                StaleSince = (int)world.CurrentTick,
-                FormedTick = (int)world.CurrentTick
-            });
+            founder.Goals.Add(GoalData.FoundCity(world.CurrentTick, 1.0f));
 
             world.Entities.Add(founder);
             pending.Add(new PendingEvent(EventType.CharacterBorn, tile.Value, null,
