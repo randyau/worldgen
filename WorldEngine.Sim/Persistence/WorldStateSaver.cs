@@ -23,24 +23,13 @@ public static class WorldStateSaver
     /// </summary>
     public static void Save(WorldState world, string saveDir, SimConfig cfg)
     {
-        Directory.CreateDirectory(saveDir);
-
-        // 1. Write meta.json
         var meta = new MetaDto(
             FormatVersion, world.Config.Seed,
             world.Config.WidthKm, world.Config.HeightKm, world.Config.TileWidthKm,
             world.CurrentYear, world.CurrentTick);
-        File.WriteAllBytes(
-            Path.Combine(saveDir, MetaFile),
-            JsonSerializer.SerializeToUtf8Bytes(meta, WorldStateSerializerContext.Default.MetaDto));
+        Write(meta, WorldStateMapper.ToDto(world), saveDir);
 
-        // 2. Write state.bin
-        var dto = WorldStateMapper.ToDto(world);
-        File.WriteAllBytes(
-            Path.Combine(saveDir, StateFile),
-            JsonSerializer.SerializeToUtf8Bytes(dto, WorldStateSerializerContext.Default.WorldStateDto));
-
-        // 3. Copy sim_config.toml snapshot for reference (best-effort)
+        // Copy sim_config.toml snapshot for reference (best-effort)
         try
         {
             var cfgDir = Path.Combine(saveDir, ConfigSubDir);
@@ -65,6 +54,26 @@ public static class WorldStateSaver
         }
     }
 
+    /// <summary>
+    /// Writes an already-captured snapshot to <paramref name="saveDir"/>. Each file is written to a
+    /// temporary name and then renamed, so a crash mid-save leaves the previous file intact.
+    /// </summary>
+    public static void Write(MetaDto meta, WorldStateDto dto, string saveDir)
+    {
+        Directory.CreateDirectory(saveDir);
+        WriteAtomic(Path.Combine(saveDir, StateFile),
+            JsonSerializer.SerializeToUtf8Bytes(dto, WorldStateSerializerContext.Default.WorldStateDto));
+        WriteAtomic(Path.Combine(saveDir, MetaFile),
+            JsonSerializer.SerializeToUtf8Bytes(meta, WorldStateSerializerContext.Default.MetaDto));
+    }
+
+    private static void WriteAtomic(string path, byte[] bytes)
+    {
+        var temp = path + ".tmp";
+        File.WriteAllBytes(temp, bytes);
+        File.Move(temp, path, overwrite: true);
+    }
+
     // ── Load ─────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -80,6 +89,11 @@ public static class WorldStateSaver
         var bytes = File.ReadAllBytes(statePath);
         var dto   = JsonSerializer.Deserialize(bytes, WorldStateSerializerContext.Default.WorldStateDto)
             ?? throw new InvalidOperationException("Failed to deserialize world state.");
+
+        var savedVersion = ReadMeta(saveDir)?.FormatVersion;
+        if (Version.TryParse(savedVersion, out var saved) && saved > Version.Parse(FormatVersion))
+            throw new InvalidOperationException(
+                $"This save uses format {savedVersion}; this build reads up to {FormatVersion}.");
 
         return WorldStateMapper.FromDto(dto, cfg);
     }

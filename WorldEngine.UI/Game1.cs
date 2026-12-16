@@ -476,6 +476,10 @@ public sealed class Game1 : Game
         // persist once at first commit; a loaded world reads them back (empty if the save
         // predates 11.1/11.7, in which case LocalViewScreen falls back to flat placeholder terrain).
         var manifestsPath = Path.Combine(SaveDir, "manifests.bin");
+        // Committing a new world is the point where the old one is replaced; until then its save
+        // stays on disk.
+        if (spawnInitialEntities)
+            WorldStateSaver.DeleteSave(SaveDir);
         if (spawnInitialEntities)
         {
             if (_borderManifests.Count > 0)
@@ -503,13 +507,15 @@ public sealed class Game1 : Game
         _simConfigDefaults = SimConfigLoader.LoadOrCreateDefault();
         var beastCatalog = BeastCatalogLoader.LoadOrCreateDefault();
 
-        // Reuse the existing connection when the EventStore was already Reset() by
-        // ResetToNewWorld(); create fresh on first startup or after a full dispose.
-        if (_eventStore is null)
-        {
-            _eventStore = new EventStore("world.db");
-            _eventStore.InitializeSchema();
-        }
+        // One connection for the life of the app, reset in place: on Windows the WAL lock outlives
+        // Dispose(), so deleting and reopening world.db races SQLite's finalizer.
+        _eventStore ??= new EventStore("world.db");
+        // world.db must match the world being simulated: empty for a new one, and rolled back to
+        // the save point for a loaded one.
+        if (spawnInitialEntities)
+            _eventStore.Reset();
+        else
+            _eventStore.TruncateAfter(world.CurrentTick, world.CurrentYear);
         _historyQuery = _eventStore.GetHistoryQuery();
 
         var eventCache = new EventCache(simCfg.Events.RecentEventCacheSize);
@@ -955,20 +961,6 @@ public sealed class Game1 : Game
         _localViewScreen?.Hide();
         _borderManifests = new Dictionary<TileCoord, BorderManifest>();
 
-        // Reset the event store in-place (drops and recreates tables) rather than
-        // closing, deleting, and reopening world.db. On Windows the WAL lock is held
-        // by SQLite's finalizer even after Dispose(), so file deletion races and
-        // crashes the game if all retries are exhausted. Reusing the open connection
-        // avoids the lock entirely.
-        if (_eventStore is not null)
-        {
-            _eventStore.Reset();
-            _historyQuery = _eventStore.GetHistoryQuery();
-        }
-
-        // Phase 3.6: delete save directory so the next startup shows no resume prompt
-        WorldStateSaver.DeleteSave(SaveDir);
-
         // Reset state flags
         _simStarted         = false;
         _simCrashReported   = false;
@@ -1044,7 +1036,6 @@ public sealed class Game1 : Game
         {
             (_desktop.Root as Panel)?.Widgets
                 .OfType<Window>().FirstOrDefault()?.Close();
-            WorldStateSaver.DeleteSave(SaveDir);
             StartNewWorldGen();
         }, WeButtonVariant.Ghost);
 

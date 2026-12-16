@@ -58,6 +58,24 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
     }
 
     /// <summary>
+    /// Removes history recorded after a save point, so a loaded world and its history agree.
+    /// <paramref name="savedTick"/> is the save's <c>CurrentTick</c>, i.e. the first tick not yet run.
+    /// </summary>
+    public void TruncateAfter(long savedTick, int savedYear)
+    {
+        using var tx = _conn.BeginTransaction();
+        var args = new { savedTick, savedYear };
+        const string later = "SELECT Id FROM Events WHERE Tick >= @savedTick";
+        _conn.Execute($"DELETE FROM CausalEdges WHERE PredecessorId IN ({later}) OR SuccessorId IN ({later});", args, tx);
+        _conn.Execute($"DELETE FROM EventEntities WHERE EventId IN ({later});", args, tx);
+        _conn.Execute("DELETE FROM Events WHERE Tick >= @savedTick;", args, tx);
+        _conn.Execute("DELETE FROM yearly_metrics WHERE year > @savedYear;", args, tx);
+        _conn.Execute("DELETE FROM CivTraits WHERE YearSet > @savedYear;", args, tx);
+        tx.Commit();
+        BuildSummaries();
+    }
+
+    /// <summary>
     /// Creates tables, indexes, views, and sets pragmas. Idempotent — safe to call repeatedly.
     /// </summary>
     public void InitializeSchema()

@@ -23,6 +23,7 @@ public sealed class SimLoop
 
     private Thread? _thread;
     private volatile bool _running;
+    private Task? _saveTask;
 
     public Exception? LastException { get; private set; }
 
@@ -61,6 +62,8 @@ public sealed class SimLoop
     {
         _running = false;
         _thread?.Join(millisecondsTimeout: 2000);
+        // A save still being written must finish before the caller exits or replaces the world.
+        _saveTask?.Wait(TimeSpan.FromSeconds(30));
         // Flush any pending events to ensure they're written before shutdown
         _phaseRunner.FlushPendingEvents(_world);
     }
@@ -238,6 +241,8 @@ public sealed class SimLoop
     {
         if (_world.IsSaving) return;   // don't stack saves
         _world.IsSaving = true;
+        // History must be on disk up to the save point, or loading would roll back past it.
+        _phaseRunner.FlushPendingEvents(_world);
         var saveTick = _world.CurrentTick;
         // Captured here with saveTick, not read inside the background task: the sim thread keeps
         // ticking (and keeps writing CurrentYear) while the task runs, so reading it there both
@@ -255,18 +260,14 @@ public sealed class SimLoop
             return;
         }
 
-        _ = Task.Run(() =>
+        _saveTask = Task.Run(() =>
         {
             try
             {
-                Directory.CreateDirectory(saveDir);
                 var meta = new MetaDto(WorldStateSaver.FormatVersion, _world.Config.Seed,
                     _world.Config.WidthKm, _world.Config.HeightKm, _world.Config.TileWidthKm,
                     saveYear, saveTick);
-                File.WriteAllBytes(Path.Combine(saveDir, "meta.json"),
-                    System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(meta, WorldStateSerializerContext.Default.MetaDto));
-                File.WriteAllBytes(Path.Combine(saveDir, "state.bin"),
-                    System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(dto, WorldStateSerializerContext.Default.WorldStateDto));
+                WorldStateSaver.Write(meta, dto, saveDir);
             }
             catch (Exception ex)
             {
