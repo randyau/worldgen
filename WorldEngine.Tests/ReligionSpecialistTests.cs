@@ -27,6 +27,8 @@ public sealed class ReligionSpecialistTests
     private static (WorldState world, TileCoord tile) SetupWorld()
     {
         var world = WorldTestHelper.CreateSmallWorld(seed: 42);
+        // The phase reads the world's config, so pin the threshold these tests assume there.
+        world.SimConfig.Religion.SpiritualFoundingThreshold = 0.75f;
         var tile  = WorldGenTestHelpers.FindLandTile(world);
         var civ   = new CivId(1);
         world.Civilizations[civ] = new Civilization(civ, "TestCiv", new EntityId(1), tile, 1);

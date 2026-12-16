@@ -574,7 +574,7 @@ purpose_drought_drain           = 0.001    # per tick when character has no flou
 tier2_per_population        = 10
 tier2_max_age_seasons_min   = 600   # ~38 years at 16 ticks/year (was 60 — 4 years, broken)
 tier2_max_age_seasons_max   = 1200  # ~75 years (was 120 — also broken)
-tier2_crystal_chance        = 0.001
+tier2_crystal_chance        = 0.002  # [balance 2026-12-16: was 0.001]
 tier2_needs_decay_food      = 0.06
 tier2_needs_decay_safety    = 0.04
 tier2_needs_decay_belonging = 0.03
@@ -994,9 +994,9 @@ friendship_war_dampen_min            = 0.4   # tension-accrual multiplier floor 
 # =============================================================================
 
 [religion]
-spiritual_founding_threshold     = 0.75  # Spiritual need level to trigger FoundReligion goal
-piety_founding_threshold         = 0.15  # Piety skill floor to qualify as a founder (Skills.Piety is a LowSkill, rolled uniformly in [0.01, 0.2] and never grows — see ReligionConfig.PietyFoundingThreshold DECISION comment)
-wonder_founding_threshold        = 0.60  # Wonder personality trait floor
+spiritual_founding_threshold     = 0.5  # Spiritual need level to trigger FoundReligion goal [balance 2026-12-16: was 0.75]
+piety_founding_threshold         = 0.12  # Piety skill floor to qualify as a founder (Skills.Piety is a LowSkill, rolled uniformly in [0.01, 0.2] and never grows — see ReligionConfig.PietyFoundingThreshold DECISION comment) [balance 2026-12-16: was 0.15]
+wonder_founding_threshold        = 0.4  # Wonder personality trait floor [balance 2026-12-16: was 0.60]
 religion_founding_progress_per_year = 0.35  # progress per year; ~3 years to complete
 religion_founding_cooldown_years    = 50    # per character: min years between foundings
 religion_founding_abandon_margin    = 0.1   # hysteresis margin below spiritual_founding_threshold before an in-progress goal is abandoned
@@ -1009,8 +1009,8 @@ conversion_weight_piety       = 0.5   # personal-receptivity gate weight: Piety
 conversion_weight_wonder      = 0.3   # personal-receptivity gate weight: Wonder
 conversion_weight_curiosity   = 0.2   # personal-receptivity gate weight: Curiosity
 conversion_weight_rationality = 0.4   # personal-receptivity gate weight: -Rationality (skepticism)
-conversion_baseline_skepticism = 0.25 # flat subtraction before clamping to [0,1] — keeps receptivity 0 common
-conversion_base_pull_scale    = 0.05  # overall per-year conversion-roll rate scale (centuries, not years)
+conversion_baseline_skepticism = 0.15 # flat subtraction before clamping to [0,1] — keeps receptivity 0 common [balance 2026-12-16: was 0.25]
+conversion_base_pull_scale    = 2.0  # overall per-year conversion-roll rate scale (centuries, not years) [balance 2026-12-16: was 0.05]
 zealotry_conversion_bonus     = 0.5   # per positive Zealotry point: multiplier on a religion's conversion pull
 existing_loyalty_resistance   = 0.6   # how strongly current-religion Loyalty resists conversion pressure
 initial_convert_loyalty       = 0.3   # Membership.Loyalty granted on a fresh conversion
@@ -1058,8 +1058,8 @@ estrangement_trust_threshold    = 0.65  # M13 13.5: annual check — married-edg
 # M13 13.6 — marriage-specific hardship sink/childbirth source, on top of the general same-civ
 # companionship drift ([character] same_civ_*). Gives Estrangement a distinct "poverty strained
 # the marriage" cause, and lets shared joy (childbirth) reinforce the bond, not just Belonging.
-marriage_hardship_need_threshold = 0.4  # either spouse's Food/Safety below this counts as hardship
-marriage_hardship_trust_drain    = 0.5  # annual Trust drain on the marriage edge during hardship (raised 2026-08-03, see threshold comment above)
+marriage_hardship_need_threshold = 0.8  # either spouse's Food/Safety below this counts as hardship [balance 2026-12-16: was 0.4]
+marriage_hardship_trust_drain    = 0.14  # annual Trust drain on the marriage edge during hardship (raised 2026-08-03, see threshold comment above) [balance 2026-12-16: was 0.5]
 childbirth_trust_gain            = 0.05 # marital Trust bump per successful childbirth
 
 [debt]
@@ -1307,7 +1307,7 @@ heroic_death_forge_probability= 0.10
 # Probability an artifact becomes Lost (vs. inherited by settlement) on owner death.
 lost_on_death_probability     = 0.35
 # Minimum Ambition personality score to form covet-artifact goals (W2 covet & goal-seeking).
-covet_ambition_threshold      = 0.55
+covet_ambition_threshold      = 0.45  # [balance 2026-12-16: was 0.55]
 # Maximum simultaneous covet-artifact goals per character.
 covet_max_goals               = 2
 # Annual probability a Lost (ownerless) artifact is destroyed — primary sink bounding accumulation.
@@ -1376,7 +1376,7 @@ default_artifact_category_base_value = 10.0
 # .Compassion plus any existing RelationshipEdge.Trust toward the buyer (0 for strangers) must
 # clear this threshold. Deliberately not Trust alone — see EconomyConfig.PurchaseWillingnessThreshold
 # for why (avoids the M13.5-era Estrangement/OathBroken unreachable-threshold failure mode).
-purchase_willingness_threshold = 0.5
+purchase_willingness_threshold = 0.3  # [balance 2026-12-16: was 0.5]
 
 # ── Persistent trade routes / caravans (14.2) ──────────────────────────────────
 # Successful one-shot RunMerchant trades between the same settlement pair before they graduate

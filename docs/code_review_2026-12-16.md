@@ -20,7 +20,7 @@ Paths are relative to the project named in each section heading unless fully qua
 | U10 | Partly: culture-safe parsing, "this session only" note; still writes from the UI thread, not saved |
 | D1–D9, M1–M3, M6 | Done (save format 3.7). M1 has no save/reload continuation test, see below |
 | S1–S4 | Fixed (changes sim output) |
-| S5 | **Not applied.** Fix is commit `8c54692`, reverted in `3f1ebc9`: it breaks two balance bands |
+| S5 | Fixed, followed by a balance re-tune (changes sim output and save contents) |
 | S6 | Unknown affinity names now fail; payload shape and free-text death cause remain |
 | D10 | Partly: missing `--config` file errors, fallback to defaults warns; C#/TOML default drift and `--set` typos remain |
 | M4, M5 | M5 done. M4 partly: names parsed from enums and checked; spotlight bias and array sizing remain |
@@ -31,8 +31,11 @@ Paths are relative to the project named in each section heading unless fully qua
 | X1, X3, X4, X10, X12 | Partly: confirm New World; camera stops following after a pan; most raw ids gone; Help read-only; filters above log |
 | X7, X11 | Not started |
 
-**Checks.** Fast suite: 888 passing. Balance suite: the religion coexistence test
-(`ReligionBalanceInstrumentationTests`) fails both before this work and after it; the other 12 pass.
+**Checks.** Fast suite: 889 passing. Balance suite: 13 of 13 after the re-tune. On six seeds not
+used for tuning, one band missed (seed 1234: no estrangements).
+
+**Still open from tuning.** Religions whose followers have all converted away are never marked
+extinct, so the living-religion count only grows.
 
 **Not verified.** No UI change has been seen or clicked; the app was only checked to start and keep
 running.

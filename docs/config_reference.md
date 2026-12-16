@@ -440,7 +440,7 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 | `tier2_per_population` | `10` | `SimConfig.Character.Tier2PerPopulation` | Tier 2 sub-tuning (appended to [character] section — Tomlyn merges same-section keys) NOTE: tier2_* keys previously failed to bind due to digit→uppercase PascalToSnakeCase bug (fixed in B2). Dead-vs-live disagreements resolved: tier2_notable_cooldown_ticks TOML was 64, live was 32 → kept 32. tier2_exceptional_work_chance TOML was 0.001, live was 0.002 → kept 0.002. |
 | `tier2_max_age_seasons_min` | `600` | `SimConfig.Character.Tier2MaxAgeSeasonsMin` | ~38 years at 16 ticks/year (was 60 — 4 years, broken) |
 | `tier2_max_age_seasons_max` | `1200` | `SimConfig.Character.Tier2MaxAgeSeasonsMax` | ~75 years (was 120 — also broken) |
-| `tier2_crystal_chance` | `0.001` | `SimConfig.Character.Tier2CrystalChance` |  |
+| `tier2_crystal_chance` | `0.002` | `SimConfig.Character.Tier2CrystalChance` | [balance 2026-12-16: was 0.001] |
 | `tier2_needs_decay_food` | `0.06` | `SimConfig.Character.Tier2NeedsDecayFood` |  |
 | `tier2_needs_decay_safety` | `0.04` | `SimConfig.Character.Tier2NeedsDecaySafety` |  |
 | `tier2_needs_decay_belonging` | `0.03` | `SimConfig.Character.Tier2NeedsDecayBelonging` |  |
@@ -705,9 +705,9 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 
 | Key | Value | C# Property | Description |
 |-----|-------|-------------|-------------|
-| `spiritual_founding_threshold` | `0.75` | `SimConfig.Religion.SpiritualFoundingThreshold` | Spiritual need level to trigger FoundReligion goal |
-| `piety_founding_threshold` | `0.15` | `SimConfig.Religion.PietyFoundingThreshold` | Piety skill floor to qualify as a founder (Skills.Piety is a LowSkill, rolled uniformly in [0.01, 0.2] and never grows — see ReligionConfig.PietyFoundingThreshold DECISION comment) |
-| `wonder_founding_threshold` | `0.60` | `SimConfig.Religion.WonderFoundingThreshold` | Wonder personality trait floor |
+| `spiritual_founding_threshold` | `0.5` | `SimConfig.Religion.SpiritualFoundingThreshold` | Spiritual need level to trigger FoundReligion goal [balance 2026-12-16: was 0.75] |
+| `piety_founding_threshold` | `0.12` | `SimConfig.Religion.PietyFoundingThreshold` | Piety skill floor to qualify as a founder (Skills.Piety is a LowSkill, rolled uniformly in [0.01, 0.2] and never grows — see ReligionConfig.PietyFoundingThreshold DECISION comment) [balance 2026-12-16: was 0.15] |
+| `wonder_founding_threshold` | `0.4` | `SimConfig.Religion.WonderFoundingThreshold` | Wonder personality trait floor [balance 2026-12-16: was 0.60] |
 | `religion_founding_progress_per_year` | `0.35` | `SimConfig.Religion.ReligionFoundingProgressPerYear` | progress per year; ~3 years to complete |
 | `religion_founding_cooldown_years` | `50` | `SimConfig.Religion.ReligionFoundingCooldownYears` | per character: min years between foundings |
 | `religion_founding_abandon_margin` | `0.1` | `SimConfig.Religion.ReligionFoundingAbandonMargin` | hysteresis margin below spiritual_founding_threshold before an in-progress goal is abandoned |
@@ -718,8 +718,8 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 | `conversion_weight_wonder` | `0.3` | `SimConfig.Religion.ConversionWeightWonder` | personal-receptivity gate weight: Wonder |
 | `conversion_weight_curiosity` | `0.2` | `SimConfig.Religion.ConversionWeightCuriosity` | personal-receptivity gate weight: Curiosity |
 | `conversion_weight_rationality` | `0.4` | `SimConfig.Religion.ConversionWeightRationality` | personal-receptivity gate weight: -Rationality (skepticism) |
-| `conversion_baseline_skepticism` | `0.25` | `SimConfig.Religion.ConversionBaselineSkepticism` | flat subtraction before clamping to [0,1] — keeps receptivity 0 common |
-| `conversion_base_pull_scale` | `0.05` | `SimConfig.Religion.ConversionBasePullScale` | overall per-year conversion-roll rate scale (centuries, not years) |
+| `conversion_baseline_skepticism` | `0.15` | `SimConfig.Religion.ConversionBaselineSkepticism` | flat subtraction before clamping to [0,1] — keeps receptivity 0 common [balance 2026-12-16: was 0.25] |
+| `conversion_base_pull_scale` | `2.0` | `SimConfig.Religion.ConversionBasePullScale` | overall per-year conversion-roll rate scale (centuries, not years) [balance 2026-12-16: was 0.05] |
 | `zealotry_conversion_bonus` | `0.5` | `SimConfig.Religion.ZealotryConversionBonus` | per positive Zealotry point: multiplier on a religion's conversion pull |
 | `existing_loyalty_resistance` | `0.6` | `SimConfig.Religion.ExistingLoyaltyResistance` | how strongly current-religion Loyalty resists conversion pressure |
 | `initial_convert_loyalty` | `0.3` | `SimConfig.Religion.InitialConvertLoyalty` | Membership.Loyalty granted on a fresh conversion |
@@ -751,8 +751,8 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 | `newborn_family_loyalty` | `0.8` | `SimConfig.Family.NewbornFamilyLoyalty` | starting Loyalty for a newborn's Family membership |
 | `kin_in_enemy_civ_war_dampen_min` | `0.2` | `SimConfig.Family.KinInEnemyCivWarDampenMin` | War/Raid score multiplier floor when a Family relative lives in the target civ |
 | `estrangement_trust_threshold` | `0.65` | `SimConfig.Family.EstrangementTrustThreshold` | M13 13.5: annual check — married-edge Trust at/below this ends the marriage |
-| `marriage_hardship_need_threshold` | `0.4` | `SimConfig.Family.MarriageHardshipNeedThreshold` | either spouse's Food/Safety below this counts as hardship |
-| `marriage_hardship_trust_drain` | `0.5` | `SimConfig.Family.MarriageHardshipTrustDrain` | annual Trust drain on the marriage edge during hardship (raised 2026-08-03, see threshold comment above) |
+| `marriage_hardship_need_threshold` | `0.8` | `SimConfig.Family.MarriageHardshipNeedThreshold` | either spouse's Food/Safety below this counts as hardship [balance 2026-12-16: was 0.4] |
+| `marriage_hardship_trust_drain` | `0.14` | `SimConfig.Family.MarriageHardshipTrustDrain` | annual Trust drain on the marriage edge during hardship (raised 2026-08-03, see threshold comment above) [balance 2026-12-16: was 0.5] |
 | `childbirth_trust_gain` | `0.05` | `SimConfig.Family.ChildbirthTrustGain` | marital Trust bump per successful childbirth |
 
 ## `[debt]` {#debt}
@@ -902,7 +902,7 @@ _─── Wildlife raid risk by biome (D3) ────────────
 | `battle_forge_probability` | `0.03` | `SimConfig.Artifacts.BattleForgeProbability` | Chance a decisive battle forges a legendary artifact. |
 | `heroic_death_forge_probability` | `0.10` | `SimConfig.Artifacts.HeroicDeathForgeProbability` | Chance a legendary character's combat death forges a legacy artifact. |
 | `lost_on_death_probability` | `0.35` | `SimConfig.Artifacts.LostOnDeathProbability` | Probability an artifact becomes Lost (vs. inherited by settlement) on owner death. |
-| `covet_ambition_threshold` | `0.55` | `SimConfig.Artifacts.CovetAmbitionThreshold` | Minimum Ambition personality score to form covet-artifact goals (W2 covet & goal-seeking). |
+| `covet_ambition_threshold` | `0.45` | `SimConfig.Artifacts.CovetAmbitionThreshold` | [balance 2026-12-16: was 0.55] |
 | `covet_max_goals` | `2` | `SimConfig.Artifacts.CovetMaxGoals` | Maximum simultaneous covet-artifact goals per character. |
 | `lost_artifact_annual_decay` | `0.008` | `SimConfig.Artifacts.LostArtifactAnnualDecay` | Annual probability a Lost (ownerless) artifact is destroyed — primary sink bounding accumulation. |
 | `owned_artifact_annual_decay` | `0.001` | `SimConfig.Artifacts.OwnedArtifactAnnualDecay` | Annual probability an owned artifact is destroyed by accident/disaster/war (owners protect relics). |
@@ -932,7 +932,7 @@ _M14 14.0 — Wealth substrate. All values below are first-pass placeholders exp
 | `merchant_home_cut_fraction` | `0.3` | `SimConfig.Economy.MerchantHomeCutFraction` | Fraction of a 14.1 trade's paid value that routes back to the merchant's home settlement's own ResourceStores (same commodities the destination paid with) instead of the merchant's personal Wealth — keeps precious-commodity gold recirculating between settlements rather than draining one-way into personal Wealth (Opus-review addition; softens decision 10's ratchet risk). |
 | `money_equivalent_commodities` | `["gold", "silver", "gems", "iron", "copper"]` | `SimConfig.Economy.MoneyEquivalentCommodities` | Money-equivalent commodities a destination settlement pays a merchant from, in priority order (draws down the most commonly-available first). Broadened from the original gold/silver/gems-only list (14.3 instrument-first finding: those three essentially never populate any settlement's ResourceStores at real-world-generation scale, making the whole Wealth substrate unreachable in organic play) to include iron/copper, which are far more commonly mined. |
 | `default_artifact_category_base_value` | `10.0` | `SimConfig.Economy.DefaultArtifactCategoryBaseValue` | Fallback per-category artifact base value for any ArtifactCategory not listed in [economy.artifact_category_base_value]. |
-| `purchase_willingness_threshold` | `0.5` | `SimConfig.Economy.PurchaseWillingnessThreshold` | Willingness gate (14.3, decision 3) on top of the price itself: Character owner's Personality .Compassion plus any existing RelationshipEdge.Trust toward the buyer (0 for strangers) must clear this threshold. Deliberately not Trust alone — see EconomyConfig.PurchaseWillingnessThreshold for why (avoids the M13.5-era Estrangement/OathBroken unreachable-threshold failure mode). |
+| `purchase_willingness_threshold` | `0.3` | `SimConfig.Economy.PurchaseWillingnessThreshold` | [balance 2026-12-16: was 0.5] |
 | `trade_route_formation_threshold` | `3` | `SimConfig.Economy.TradeRouteFormationThreshold` | ── Persistent trade routes / caravans (14.2) ────────────────────────────────── Successful one-shot RunMerchant trades between the same settlement pair before they graduate into a persistent TradeRoute. |
 | `caravan_speed_tiles_per_year` | `6.0` | `SimConfig.Economy.CaravanSpeedTilesPerYear` | Caravan travel speed, tiles/year — comparable to emissary.emissary_travel_speed_tiles_per_year (8.0); a goods-laden caravan travels slightly slower than a lone emissary. |
 | `caravan_interception_chance` | `0.2` | `SimConfig.Economy.CaravanInterceptionChance` | Per-arrival-check chance a caravan is lost in transit (rolled once at arrival, not per-tick). Interception only applies when the route's endpoint civs are at war; disaster/piracy always roll. |
