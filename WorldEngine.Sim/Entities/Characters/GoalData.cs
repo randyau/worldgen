@@ -73,8 +73,6 @@ public sealed class GoalData
     public TileCoord? TargetTile     { get; init; }
     public float      Priority       { get; set; }   // 0.0–1.0, recomputed each tick
     public float      Progress       { get; set; }   // 0.0–1.0
-    /// <summary>Priority before progress is taken into account; captured on the first recompute.</summary>
-    public float?     BasePriority   { get; set; }
     public bool       IsComplete     { get; set; }
     public int        StaleSince     { get; set; }   // tick when last advanced
     public float      Intensity      { get; set; }   // emotional weight 0–1; drives Wellbeing impact

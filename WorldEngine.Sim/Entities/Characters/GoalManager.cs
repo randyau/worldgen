@@ -380,13 +380,9 @@ public static class GoalManager
             }
         }
 
-        // 4. Recompute priorities: the base priority scaled by the work remaining. Scaling the
-        // previous result instead would shrink a partly finished goal again on every tick.
+        // 4. Recompute priorities: scale with (1 - progress) × intensity
         foreach (var g in c.Goals)
-        {
-            g.BasePriority ??= g.Priority;
-            g.Priority = Math.Clamp(g.BasePriority.Value * (1f - g.Progress), 0.01f, 1.0f);
-        }
+            g.Priority = Math.Clamp(g.Priority * (1f - g.Progress), 0.01f, 1.0f);
     }
 
     /// <summary>
