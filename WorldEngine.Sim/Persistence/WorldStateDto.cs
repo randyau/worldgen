@@ -342,7 +342,8 @@ public sealed record GoalDataDto(
     float   Intensity,
     int     FormedTick,
     string? ResourceTag,
-    long    CovetedArtifactId = 0);
+    long    CovetedArtifactId = 0,
+    float?  BasePriority = null);
 
 public sealed record LivelihoodDataDto(
     int    Role,

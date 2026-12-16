@@ -386,7 +386,7 @@ internal static class WorldStateMapper
             g.TargetEntityId?.Value,
             g.TargetTile.HasValue ? TileKey(g.TargetTile.Value) : null,
             g.Priority, g.Progress, g.IsComplete, g.StaleSince,
-            g.Intensity, g.FormedTick, g.ResourceTag, g.CovetedArtifactId.Value);
+            g.Intensity, g.FormedTick, g.ResourceTag, g.CovetedArtifactId.Value, g.BasePriority);
 
     private static List<RelationshipEdgeDto> MapRelationships(WorldState w) =>
         w.Relationships.AllEdges.Select(e => new RelationshipEdgeDto(
@@ -754,6 +754,7 @@ internal static class WorldStateMapper
                 TargetEntityId = gd.TargetEntityId.HasValue ? new EntityId(gd.TargetEntityId.Value) : null,
                 TargetTile     = gd.TargetTile is not null ? ParseTile(gd.TargetTile) : null,
                 Priority       = gd.Priority,
+                BasePriority   = gd.BasePriority,
                 Progress       = gd.Progress,
                 IsComplete     = gd.IsComplete,
                 StaleSince     = gd.StaleSince,
