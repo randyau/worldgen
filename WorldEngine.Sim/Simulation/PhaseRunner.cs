@@ -223,7 +223,7 @@ public sealed class PhaseRunner
                 Tick             = world.CurrentTick,
                 Location         = pe.Location,
                 TierInvolvement  = tier,
-                VerbClass        = VerbClassification.Classify(pe.Type),
+                VerbClass        = EventCatalog.Get(pe.Type).Verb,
                 PopulationImpact = impact,
                 IsFirstOfKind    = isFirst,
                 IsGodMode        = (int)pe.Type >= 9000,

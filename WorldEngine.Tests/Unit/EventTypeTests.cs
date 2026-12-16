@@ -1,3 +1,4 @@
+using WorldEngine.Sim.Events;
 using FluentAssertions;
 using WorldEngine.Sim.Core;
 using WorldEngine.Sim.World;
@@ -30,12 +31,12 @@ public class EventTypeTests
     }
 
     [Fact]
-    public void VerbClassification_AllEventTypesHaveMapping()
+    public void EventCatalog_HasARowForEveryEventType()
     {
         foreach (var t in Enum.GetValues<EventType>())
         {
-            var act = () => VerbClassification.Classify(t);
-            act.Should().NotThrow($"VerbClassification must map {t}");
+            var act = () => EventCatalog.Get(t);
+            act.Should().NotThrow($"EventCatalog needs a row for {t}");
         }
     }
 

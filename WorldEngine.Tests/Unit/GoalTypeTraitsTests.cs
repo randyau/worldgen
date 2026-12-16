@@ -7,7 +7,7 @@ namespace WorldEngine.Tests.Unit;
 public class GoalTypeTraitsTests
 {
     /// <summary>
-    /// Exhaustiveness guard, mirroring EventTypeTests.VerbClassification_AllEventTypesHaveMapping:
+    /// Exhaustiveness guard, mirroring EventTypeTests.EventCatalog_HasARowForEveryEventType:
     /// a new GoalType added without a GoalTypeTraits row would otherwise throw at runtime the first
     /// time a character formed that goal.
     /// </summary>

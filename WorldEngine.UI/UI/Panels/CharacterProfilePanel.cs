@@ -145,7 +145,7 @@ public sealed class CharacterProfilePanel : IToggleablePanel
             _content.Add(EmptyState.Build(EmptyStateKind.PreSim, "(no events recorded)"));
         else
             foreach (var ev in top10)
-                _content.Add(new WeText($"  Year {ev.Year} — {DescribeEvent(ev.Type)}", color: UiTheme.ColorRole.TextSecondary));
+                _content.Add(new WeText($"  Year {ev.Year} — {_ctx.Present.LifeEventLabel(ev.Type)}", color: UiTheme.ColorRole.TextSecondary));
 
         // ── Relationships ────────────────────────────────────────────────────
         var bonds     = events.Where(e => e.Type == EventType.GoalFormed && IsGoalType(e.PayloadJson, "Bond")).ToList();
@@ -173,63 +173,6 @@ public sealed class CharacterProfilePanel : IToggleablePanel
         };
         return $"{n}{suffix}";
     }
-
-    private static string DescribeEvent(EventType type) => type switch
-    {
-        EventType.CharacterBorn           => "Born",
-        EventType.CharacterDied           => "Died",
-        EventType.CharacterMarried        => "Married",
-        EventType.CharacterExiled         => "Exiled",
-        EventType.CharacterGrieved        => "Grieved a loss",
-        EventType.CharacterFlourishing    => "Flourishing",
-        EventType.CharacterSpiraling      => "Spiraling",
-        EventType.WarDeclared             => "Declared war",
-        EventType.WarEnded                => "War ended",
-        EventType.BattleOccurred          => "Fought in battle",
-        EventType.AllianceFormed          => "Formed alliance",
-        EventType.AllianceBroken          => "Alliance broken",
-        EventType.RivalryFormed           => "Formed rivalry",
-        EventType.Negotiated              => "Negotiated",
-        EventType.GoalFormed              => "Formed important goal",
-        EventType.GoalResolved            => "Goal resolved",
-        EventType.ArtworkCreated          => "Created artwork",
-        EventType.SettlementFounded       => "Founded settlement",
-        EventType.SuccessionOccurred      => "Succession / took throne",
-        EventType.CivilizationFounded     => "Founded civilization",
-        EventType.SettlementConquered     => "Settlement conquered",
-        EventType.SuccessionCrisis        => "Succession crisis",
-        EventType.AppointedToRole         => "Appointed to role",
-        EventType.DismissedFromRole       => "Dismissed from role",
-        EventType.MerchantTradeCompleted  => "Completed trade",
-        EventType.TradePaid               => "Paid for goods",
-        EventType.TradeRouteFormed        => "Trade route formed",
-        EventType.CaravanRaided           => "Caravan lost in transit",
-        EventType.ArtifactPurchased       => "Purchased artifact",
-        EventType.GuildFormed             => "Formed a guild",
-        EventType.TreasuryContribution    => "Contributed to treasury",
-        EventType.TreasuryWithdrawal      => "Withdrew from treasury",
-        EventType.TreasuryInsolvent       => "Treasury went insolvent",
-        EventType.WarReparationsPaid      => "War reparations paid",
-        EventType.GuildLeadershipTransferred => "Guild leadership passed",
-        EventType.ReligiousLeadershipTransferred => "Religious leadership passed",
-        EventType.CharacterConvertedReligion => "Converted religion",
-        EventType.ReligionFounded         => "Founded a religion",
-        EventType.ReligionExtinct         => "Religion went extinct",
-        EventType.ReligionSchism          => "Led a schism",
-        EventType.PersecutionOccurred     => "Persecuted for heresy",
-        EventType.PilgrimageEmbarked      => "Embarked on pilgrimage",
-        EventType.PilgrimageCompleted     => "Completed pilgrimage",
-        EventType.ScholarDiscovery        => "Made discovery",
-        EventType.PhysicianHealed         => "Healed someone",
-        EventType.BeastSlain              => "Slew a beast",
-        EventType.BeastAttackedChar       => "Attacked by beast",
-        EventType.LandExpeditionEmbarked  => "Set out on an expedition",
-        EventType.LandExpeditionCompleted => "Reached distant land",
-        EventType.LandExpeditionLost      => "Lost on expedition",
-        EventType.SpeciesFirstEncountered => "First sighted a beast species",
-        EventType.ArtifactDiscovered      => "Discovered an artifact in a ruin",
-        _                                 => type.ToString()
-    };
 
     private static bool IsGoalType(string payloadJson, string goalType)
     {
