@@ -11,6 +11,38 @@ Paths are relative to the project named in each section heading unless fully qua
 
 ---
 
+## Status (2026-12-16, branch `review-fixes-2026-12`)
+
+| Items | State |
+|---|---|
+| U1–U8, U11, U12 | Fixed |
+| U9 | Fixed by holding panel rebuilds while the mouse button is down |
+| U10 | Partly: culture-safe parsing, "this session only" note; still writes from the UI thread, not saved |
+| D1–D9, M1–M3, M6 | Done (save format 3.7). M1 has no save/reload continuation test, see below |
+| S1–S4 | Fixed (changes sim output) |
+| S5 | **Not applied.** Fix is commit `8c54692`, reverted in `3f1ebc9`: it breaks two balance bands |
+| S6 | Unknown affinity names now fail; payload shape and free-text death cause remain |
+| D10 | Partly: missing `--config` file errors, fallback to defaults warns; C#/TOML default drift and `--set` typos remain |
+| M4, M5 | M5 done. M4 partly: names parsed from enums and checked; spotlight bias and array sizing remain |
+| C5, C7 | Done; a test now fails on unread numeric config keys |
+| C2, C3, C6 | Partly: Save/New World buttons, `CopyStores`, `SetViewport` removed |
+| C1, C4, C8, C9, C10 | Not started |
+| X2, X5, X6, X8, X9 | Done (X6 tooltips only on Step) |
+| X1, X3, X4, X10, X12 | Partly: confirm New World; camera stops following after a pan; most raw ids gone; Help read-only; filters above log |
+| X7, X11 | Not started |
+
+**Checks.** Fast suite: 888 passing. Balance suite: the religion coexistence test
+(`ReligionBalanceInstrumentationTests`) fails both before this work and after it; the other 12 pass.
+
+**Not verified.** No UI change has been seen or clicked; the app was only checked to start and keep
+running.
+
+**Known limitation.** A reloaded world still drifts from an uninterrupted run, because the order in
+which entities, relationships and dictionaries are enumerated is not reproduced. No missing saved
+state was found.
+
+---
+
 ## Recommended order
 
 | Stage | Goal | Items |
