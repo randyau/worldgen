@@ -85,9 +85,7 @@ public sealed class ResourcePressurePhase
             // ─── Update resource stores ──────────────────────────────────────
             // Build new stores dict from existing stores, applying spoilage and accumulating
             // from this tick's tile yields. Vital resources (food, water) also draw during deficit.
-            var newStores = stub.ResourceStores is null
-                ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, float>(stub.ResourceStores, StringComparer.OrdinalIgnoreCase);
+            var newStores = stub.CopyStores();
 
             float maxVitalStore = Math.Max(_cfg.StoreMinSeasons,
                                            stub.Population / 1000f * _cfg.StoreMaxSeasonsPerKPop);

@@ -88,9 +88,7 @@ public static class ArtifactPurchaseResolver
                 float goldUnitValue = cfg.GetBaseValue("gold");
                 if (goldUnitValue > 0f)
                 {
-                    var stores = settlement.ResourceStores is null
-                        ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                        : new Dictionary<string, float>(settlement.ResourceStores, StringComparer.OrdinalIgnoreCase);
+                    var stores = settlement.CopyStores();
                     float creditUnits = price / goldUnitValue;
                     stores["gold"] = (stores.TryGetValue("gold", out float g) ? g : 0f) + creditUnits;
                     world.Settlements[tile] = settlement with { ResourceStores = stores };

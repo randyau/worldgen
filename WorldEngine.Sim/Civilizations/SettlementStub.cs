@@ -37,4 +37,10 @@ public sealed record SettlementStub(
 {
     public float GetStore(string resource) =>
         ResourceStores?.TryGetValue(resource, out float v) == true ? v : 0f;
+
+    /// <summary>A writable copy of the stores, to change and assign back with <c>with</c>.</summary>
+    public Dictionary<string, float> CopyStores() =>
+        ResourceStores is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(ResourceStores, StringComparer.OrdinalIgnoreCase);
 }

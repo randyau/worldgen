@@ -396,14 +396,10 @@ public sealed class Tier2BehaviorPhase
                 }
                 else
                 {
-                    var newHomeStores = home.ResourceStores is null
-                        ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                        : new Dictionary<string, float>(home.ResourceStores, StringComparer.OrdinalIgnoreCase);
+                    var newHomeStores = home.CopyStores();
                     newHomeStores[bestResource] = Math.Max(0f, available - transfer);
 
-                    var newDestStores = destStub.ResourceStores is null
-                        ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                        : new Dictionary<string, float>(destStub.ResourceStores, StringComparer.OrdinalIgnoreCase);
+                    var newDestStores = destStub.CopyStores();
                     newDestStores[bestResource] = destStub.GetStore(bestResource) + transfer;
 
                     world.Settlements[homeTile]       = home     with { ResourceStores = newHomeStores };
@@ -525,9 +521,7 @@ public sealed class Tier2BehaviorPhase
         Tier2Character c, WorldState world, SettlementStub home, TileCoord homeTile, TileCoord destTile,
         string resource, float quantity, long tick, TradeRoute route)
     {
-        var newHomeStores = home.ResourceStores is null
-            ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-            : new Dictionary<string, float>(home.ResourceStores, StringComparer.OrdinalIgnoreCase);
+        var newHomeStores = home.CopyStores();
         float available = home.GetStore(resource);
         newHomeStores[resource] = Math.Max(0f, available - quantity);
         world.Settlements[homeTile] = home with { ResourceStores = newHomeStores };
@@ -653,9 +647,7 @@ public sealed class Tier2BehaviorPhase
         // mechanics 14.1 already built.
         if (world.Settlements.TryGetValue(caravan.DestTile, out var destStub))
         {
-            var newDestStores = destStub.ResourceStores is null
-                ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, float>(destStub.ResourceStores, StringComparer.OrdinalIgnoreCase);
+            var newDestStores = destStub.CopyStores();
             newDestStores[caravan.Resource] = destStub.GetStore(caravan.Resource) + caravan.Quantity;
             world.Settlements[caravan.DestTile] = destStub with { ResourceStores = newDestStores };
         }
@@ -717,9 +709,7 @@ public sealed class Tier2BehaviorPhase
         float totalValue = unitPrice * cmd.Quantity;
         if (totalValue <= 0f) return;
 
-        var destStores = dest.ResourceStores is null
-            ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-            : new Dictionary<string, float>(dest.ResourceStores, StringComparer.OrdinalIgnoreCase);
+        var destStores = dest.CopyStores();
 
         // Destination pays what it can, commodity by commodity, never going negative — a
         // destination with no precious-commodity reserves simply can't pay (natural scarcity
@@ -762,9 +752,7 @@ public sealed class Tier2BehaviorPhase
         // debited from the destination — keeps every commodity's total exactly conserved.
         if (cfg.MerchantHomeCutFraction > 0f && debited.Count > 0)
         {
-            var homeStores = home.ResourceStores is null
-                ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, float>(home.ResourceStores, StringComparer.OrdinalIgnoreCase);
+            var homeStores = home.CopyStores();
             foreach (var (commodity, units) in debited)
             {
                 float homeCutUnits = units * cfg.MerchantHomeCutFraction;
@@ -819,9 +807,7 @@ public sealed class Tier2BehaviorPhase
         if (c.Livelihood.SettlementTile != default
             && world.Settlements.TryGetValue(c.Livelihood.SettlementTile, out var homeStub))
         {
-            var stores = homeStub.ResourceStores is null
-                ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, float>(homeStub.ResourceStores, StringComparer.OrdinalIgnoreCase);
+            var stores = homeStub.CopyStores();
             stores[bonusKey] = (stores.TryGetValue(bonusKey, out var cur) ? cur : 0f) + _cfg.ScholarDiscoveryBonusAmount;
             world.Settlements[c.Livelihood.SettlementTile] = homeStub with { ResourceStores = stores };
         }
@@ -898,9 +884,7 @@ public sealed class Tier2BehaviorPhase
         // Ambient bonus: slightly raise settlement Status recovery via crafted goods
         if (world.Settlements.TryGetValue(c.Location, out var homeStub))
         {
-            var stores = homeStub.ResourceStores is null
-                ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, float>(homeStub.ResourceStores, StringComparer.OrdinalIgnoreCase);
+            var stores = homeStub.CopyStores();
             stores["bonus_civ_cohesion"] = (stores.TryGetValue("bonus_civ_cohesion", out var cur) ? cur : 0f) + _cfg.ArtisanCohesionBonus;
             world.Settlements[c.Location] = homeStub with { ResourceStores = stores };
         }

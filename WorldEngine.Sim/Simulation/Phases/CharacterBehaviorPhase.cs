@@ -1683,9 +1683,7 @@ public sealed class CharacterBehaviorPhase
         // Apply a small culture cohesion bonus to the settlement where the artwork is created.
         if (world.Settlements.TryGetValue(c.Location, out var homeStub))
         {
-            var stores = homeStub.ResourceStores is null
-                ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, float>(homeStub.ResourceStores, StringComparer.OrdinalIgnoreCase);
+            var stores = homeStub.CopyStores();
             stores["bonus_civ_cohesion"] = (stores.TryGetValue("bonus_civ_cohesion", out var cur) ? cur : 0f) + 0.02f;
             world.Settlements[c.Location] = homeStub with { ResourceStores = stores };
         }
