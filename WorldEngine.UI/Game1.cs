@@ -111,6 +111,9 @@ public sealed class Game1 : Game
 
     // Phase 3.6 — save / resume
     private const string SaveDir = "worldsave";
+    private bool _panelsStale;                          // a snapshot arrived that panels haven't shown
+    private EntityId? _followedCharacterId;             // spotlight character the camera last followed
+    private bool _followPaused;                         // set once the player pans during Spotlight
     private SimSpeed _resumeSpeed = SimSpeed.Normal;   // speed to return to on unpause
     private Label? _savingLabel;          // "Saving..." and save-result overlay
     private int _announcedSaves;          // saves whose result has been shown
@@ -440,7 +443,7 @@ public sealed class Game1 : Game
                 if (_workspace is not null && _selectionBus is not null && _presenter is not null && _commandGateway is not null)
                 {
                     _workspace.Bind(new PanelContext(snapshot, _selectionBus, _presenter, _commandGateway));
-                    _workspace.RefreshVisible();
+                    _panelsStale = true;
                 }
 
                 _spotlightCharacterId = snapshot.SpotlightCharacterId;
@@ -455,8 +458,22 @@ public sealed class Game1 : Game
                 }
             }
 
-            // Camera follow in spotlight mode (M7 Phase 7.4.3)
-            if (_spotlightCharacterId.HasValue && snapshot.WatchedCharacter?.Location is { } charLoc && _camera is not null && _layoutHost is not null)
+            // Rebuilding a panel destroys its buttons, which loses a click in progress: wait until
+            // the button has been up for a whole frame before showing the new data.
+            if (_panelsStale && Mouse.GetState().LeftButton == ButtonState.Released
+                && _prevMouse.LeftButton == ButtonState.Released)
+            {
+                _workspace?.RefreshVisible();
+                _panelsStale = false;
+            }
+
+            // Camera follow in spotlight mode (M7 Phase 7.4.3), until the player pans away
+            if (snapshot.SpotlightCharacterId != _followedCharacterId)
+            {
+                _followedCharacterId = snapshot.SpotlightCharacterId;
+                _followPaused = false;
+            }
+            if (!_followPaused && _spotlightCharacterId.HasValue && snapshot.WatchedCharacter?.Location is { } charLoc && _camera is not null && _layoutHost is not null)
             {
                 var mapBounds = _layoutHost.Slot(RegionSlot.MapCanvas).Bounds;
                 _camera.CenterOn(charLoc, mapBounds.Width, mapBounds.Height);
@@ -588,8 +605,8 @@ public sealed class Game1 : Game
         // every panel is now migrated onto the kit (8.3.1-8.3.6, LegacyPanelAdapter retired).
         if (_workspace is not null)
         {
-            _workspace.Register(_eventLog!);
             _workspace.Register(_filterPanel!);
+            _workspace.Register(_eventLog!);
             _workspace.Register(_tileInspector!);
             _workspace.Register(_charProfile!);
             _workspace.Register(_beastProfile!);
@@ -825,6 +842,7 @@ public sealed class Game1 : Game
             {
                 var delta = new Vector2(mouse.X - _prevMouse.X, mouse.Y - _prevMouse.Y);
                 _camera.Pan(-delta);
+                if (delta != Vector2.Zero) _followPaused = true;
             }
 
             // Scroll wheel zoom — only when the pointer isn't over a panel/scrollbar, otherwise the

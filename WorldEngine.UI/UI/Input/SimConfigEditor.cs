@@ -1,3 +1,4 @@
+using System.Globalization;
 using Myra.Graphics2D.UI;
 using WorldEngine.Sim.Config;
 using WorldEngine.UI.UI.Kit;
@@ -41,6 +42,7 @@ public sealed class SimConfigEditor : IWeWidget
         var resetGroupBtn = new WeButton("[Reset Section]", ResetActiveGroup, WeButtonVariant.Danger);
         pickerRow.Add(resetGroupBtn);
 
+        _root.Add(new WeText("Changes apply to this session only.", color: UiTheme.ColorRole.StateWarning));
         _root.Add(pickerRow);
         _root.Add(_fieldList);
 
@@ -76,7 +78,7 @@ public sealed class SimConfigEditor : IWeWidget
         }
         else
         {
-            var field = new WeField(entry.Path) { Value = entry.Get().ToString() ?? string.Empty };
+            var field = new WeField(entry.Path) { Value = Convert.ToString(entry.Get(), CultureInfo.InvariantCulture) ?? string.Empty };
             field.Changed += () =>
             {
                 if (TryParse(entry.Kind, field.Value, out var parsed))
@@ -119,13 +121,13 @@ public sealed class SimConfigEditor : IWeWidget
         switch (kind)
         {
             case ConfigValueKind.Int:
-                if (int.TryParse(text, out int i)) { value = i; return true; }
+                if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int i)) { value = i; return true; }
                 break;
             case ConfigValueKind.Float:
-                if (float.TryParse(text, out float f)) { value = f; return true; }
+                if (float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float f)) { value = f; return true; }
                 break;
             case ConfigValueKind.Byte:
-                if (byte.TryParse(text, out byte b)) { value = b; return true; }
+                if (byte.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte b)) { value = b; return true; }
                 break;
             case ConfigValueKind.String:
                 value = text;

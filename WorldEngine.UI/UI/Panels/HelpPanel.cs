@@ -24,11 +24,12 @@ public sealed class HelpPanel : IToggleablePanel
 
     public HelpPanel(CommandRegistry commands, KeybindRegistry keybinds, Action? onKeybindsChanged = null)
     {
-        _editor = new KeybindEditor(commands, keybinds, onKeybindsChanged);
+        _editor = new KeybindEditor(commands, keybinds, onKeybindsChanged, readOnly: true);
     }
 
     public Widget Build()
     {
+        _content.Add(new WeText("Change keys under Settings, Controls.", color: UiTheme.ColorRole.TextMuted));
         _content.Add(_editor);
         _content.Add(SectionHeader.Build("GOD MODE (F2)"));
         _content.Add(new WeText("  1. Click map tile to select target"));

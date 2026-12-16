@@ -18,11 +18,14 @@ public sealed class KeybindEditor : IWeWidget
     private readonly Action? _onChanged;
     private readonly WeVStack _root = new(UiTheme.Space.Xs);
     private string? _awaitingCommandId;
+    private readonly bool _readOnly;
 
     public Widget Root => _root.Root;
 
-    public KeybindEditor(CommandRegistry commands, KeybindRegistry keybinds, Action? onChanged = null)
+    public KeybindEditor(CommandRegistry commands, KeybindRegistry keybinds, Action? onChanged = null,
+        bool readOnly = false)
     {
+        _readOnly  = readOnly;
         _commands  = commands;
         _keybinds  = keybinds;
         _onChanged = onChanged;
@@ -86,6 +89,12 @@ public sealed class KeybindEditor : IWeWidget
                 row.Add(new WeText($"{keyLabel,-10}", color: UiTheme.ColorRole.TextPrimary));
                 row.Add(new WeText(cmd.Label, color: UiTheme.ColorRole.TextSecondary));
 
+                if (_readOnly)
+                {
+                    _root.Add(row);
+                    continue;
+                }
+
                 string capturedId = cmd.Id;
                 var rebindBtn = new WeButton("[Rebind]", () => { _awaitingCommandId = capturedId; Rebuild(); });
                 row.Add(rebindBtn);
@@ -104,6 +113,8 @@ public sealed class KeybindEditor : IWeWidget
                 _root.Add(row);
             }
         }
+
+        if (_readOnly) return;
 
         var resetAllBtn = new WeButton("[Reset All to Defaults]",
             () => { _keybinds.LoadDefaults(); Rebuild(); _onChanged?.Invoke(); }, WeButtonVariant.Danger);
