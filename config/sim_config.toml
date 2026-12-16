@@ -1229,6 +1229,8 @@ sea_voyage      = { sea_voyage = 1.0, travel = 0.3 }
 # Pilgrimage goal (M15 15.4): same shape as SeaVoyage — direct travel action toward the goal's
 # TargetTile is the dominant affinity, ordinary travel a weaker fallback.
 pilgrimage      = { pilgrimage = 1.0, travel = 0.3 }
+# LandExpedition goal (M17): same shape again — step toward the goal's TargetTile.
+land_expedition = { land_expedition = 1.0, travel = 0.3 }
 # Goals with no affinity entries (security, unify, found_religion) default to 0.0 for all actions.
 
 [utility_affinity.action_needs]
@@ -1259,6 +1261,8 @@ hunt_beast       = { purpose = 0.40, status = 0.30, _default = 0.1 }
 sea_voyage       = { purpose = 0.50, status = 0.50, _default = 0.0 }
 # Pilgrimage (M15 15.4): spiritual + purpose driven — a devotional journey, not a status act.
 pilgrimage       = { spiritual = 0.50, purpose = 0.30, _default = 0.0 }
+# LandExpedition (M17): exploration answers a need for purpose, with some renown.
+land_expedition  = { purpose = 0.50, status = 0.30, _default = 0.0 }
 # create, flee: no need-based score — rely on goal advancement and personality only
 # _default = 0.1 matches the original _ => 0.1f fallback for all unlisted actions
 create           = { _default = 0.1 }

@@ -56,7 +56,8 @@ public sealed class Tier2BehaviorPhase
         RunGuildFormation(chars, world, pending, tick);
 
         // Grief: notify any Tier1 ruler who had a Bond goal targeting a Tier2 that died.
-        var deadTier2 = chars.Where(ch => !ch.IsAlive).ToList();
+        // A promoted character is also !IsAlive but has already left the registry: nobody died.
+        var deadTier2 = chars.Where(ch => !ch.IsAlive && ch == world.GetEntity(ch.Id)).ToList();
         foreach (var dead in deadTier2)
         {
             var mourners = new List<(EntityId, float)>();
@@ -938,6 +939,37 @@ public sealed class Tier2BehaviorPhase
     /// promotion directly — a Tier1 proposing marriage to a Tier2 promotes them first, then the
     /// marriage resolves as an ordinary Tier1-Tier1 marriage — without duplicating the spawn logic.
     /// </summary>
+    /// <summary>Moves everything else that names the old id onto the promoted character.</summary>
+    private static void RekeyReferences(EntityId oldId, Tier1Character promoted, WorldState world)
+    {
+        var newId = promoted.Id;
+
+        foreach (var goal in world.Entities.Characters.SelectMany(t => t.Goals))
+            if (goal.TargetEntityId == oldId)
+                goal.TargetEntityId = newId;
+
+        foreach (var artifact in ArtifactRegistry.OwnedByCharacter(world, oldId).ToList())
+            ArtifactRegistry.SetOwner(world, artifact.Id, ArtifactOwner.OfCharacter(newId));
+
+        foreach (var org in world.Organizations.Values)
+        {
+            if (org.LeaderId == oldId) org.LeaderId = newId;
+            if (!org.Members.Remove(oldId, out var membership)) continue;
+            org.Members[newId] = membership;
+            promoted.Memberships.Add(membership);
+        }
+
+        foreach (var route in world.TradeRoutes.Values)
+            if (route.InTransit is { } caravan && caravan.MerchantId == oldId)
+                route.InTransit = caravan with { MerchantId = newId };
+
+        if (world.WatchedEntityId == oldId)
+        {
+            world.WatchedEntityId   = newId;
+            world.WatchedEntityKind = promoted.Kind;
+        }
+    }
+
     public static Tier1Character PromoteToTier1(
         Tier2Character c, WorldState world, SimConfig simCfg, List<PendingEvent> pending)
     {
@@ -990,6 +1022,8 @@ public sealed class Tier2BehaviorPhase
         // this, promotion silently resets every relationship the Tier2 had built up back to a blank
         // edge (see docs/phases/archive/m13_8_tier2_relationship_exposure.md).
         world.Relationships.RekeyEntity(c.Id, promoted.Id);
+        RekeyReferences(c.Id, promoted, world);
+        world.Entities.Remove(c.Id);
 
         // M14 14.4 fix: carry over accumulated personal Wealth too — without this, a wealthy
         // merchant promoted to found a Guild (or via marriage) would silently lose their entire

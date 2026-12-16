@@ -859,6 +859,7 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 | `slay_beast` | `{ hunt_beast = 1.0, travel = 0.3 }` | `SimConfig.UtilityAffinity.GoalAffinity.SlayBeast` |  |
 | `sea_voyage` | `{ sea_voyage = 1.0, travel = 0.3 }` | `SimConfig.UtilityAffinity.GoalAffinity.SeaVoyage` | SeaVoyage goal (M11): sea_voyage is the direct move-across-water action; ordinary travel is a weaker fallback for the (rare) case where the voyage step happens to also be a land move. |
 | `pilgrimage` | `{ pilgrimage = 1.0, travel = 0.3 }` | `SimConfig.UtilityAffinity.GoalAffinity.Pilgrimage` | Pilgrimage goal (M15 15.4): same shape as SeaVoyage — direct travel action toward the goal's TargetTile is the dominant affinity, ordinary travel a weaker fallback. |
+| `land_expedition` | `{ land_expedition = 1.0, travel = 0.3 }` | `SimConfig.UtilityAffinity.GoalAffinity.LandExpedition` | LandExpedition goal (M17): same shape again — step toward the goal's TargetTile. |
 
 ## `[utility_affinity.action_needs]` {#utility-affinityaction-needs}
 
@@ -877,6 +878,7 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 | `hunt_beast` | `{ purpose = 0.40, status = 0.30, _default = 0.1 }` | `SimConfig.UtilityAffinity.ActionNeeds.HuntBeast` |  |
 | `sea_voyage` | `{ purpose = 0.50, status = 0.50, _default = 0.0 }` | `SimConfig.UtilityAffinity.ActionNeeds.SeaVoyage` | SeaVoyage: purpose + status, same flavor as FoundCity (a civ-level expansion act) |
 | `pilgrimage` | `{ spiritual = 0.50, purpose = 0.30, _default = 0.0 }` | `SimConfig.UtilityAffinity.ActionNeeds.Pilgrimage` | Pilgrimage (M15 15.4): spiritual + purpose driven — a devotional journey, not a status act. |
+| `land_expedition` | `{ purpose = 0.50, status = 0.30, _default = 0.0 }` | `SimConfig.UtilityAffinity.ActionNeeds.LandExpedition` | LandExpedition (M17): exploration answers a need for purpose, with some renown. |
 | `create` | `{ _default = 0.1 }` | `SimConfig.UtilityAffinity.ActionNeeds.Create` | create, flee: no need-based score — rely on goal advancement and personality only _default = 0.1 matches the original _ => 0.1f fallback for all unlisted actions |
 | `flee` | `{ _default = 0.1 }` | `SimConfig.UtilityAffinity.ActionNeeds.Flee` |  |
 | `marry` | `{ belonging = 0.60, _default = 0.0 }` | `SimConfig.UtilityAffinity.ActionNeeds.Marry` | Marry: belonging-driven, same flavor as Ally |

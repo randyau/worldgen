@@ -97,9 +97,8 @@ public class Tier2RivalryAndMarriageTests
         var pending = new List<PendingEvent>();
         CivTracker.Resolve(new ProposeMarriage(c.Id, t2.Id), world, pending);
 
-        // Matches organic crystallization's own behavior (TryCrystallize): IsAlive flips false
-        // immediately; actual removal from the Tier2 collection happens on the next
-        // Tier2BehaviorPhase tick pass (mirrors how Tier1 death defers registry cleanup too).
+        // Promotion replaces the record at once: the Tier2 leaves the registry, so nothing later
+        // mistakes it for a death.
         t2.IsAlive.Should().BeFalse("the Tier2 must be marked dead once promoted, freeing the name/identity");
         pending.Should().Contain(e => e.Type == EventType.CharacterCrystallized);
         pending.Should().Contain(e => e.Type == EventType.CharacterBorn);
@@ -120,6 +119,11 @@ public class Tier2RivalryAndMarriageTests
 
         var marriageRel = world.GetRelationship(c.Id, promoted.Id)!;
         marriageRel.IsMarried.Should().BeTrue();
+
+        world.GetEntity(t2.Id).Should().BeNull();
+        c.Goals.Should().NotContain(g => g.TargetEntityId == t2.Id, "goals follow the promoted character");
+        new WorldEngine.Sim.Simulation.Phases.Tier2BehaviorPhase(world.SimConfig).Execute(world, 1)
+            .Should().NotContain(e => e.Type == EventType.CharacterGrieved, "nobody died");
     }
 
     [Fact]

@@ -213,11 +213,13 @@ public static partial class CivTracker
         // Claim initial territory around the new city
         ClaimInitialTerritory(cmd.Tile, civId, world, pending);
 
-        // Mark FoundCity goal as fully complete on successful founding (one city = done).
-        // Setting to 1.0 lets GoalManager fire GoalResolved(completed) and remove the goal cleanly.
+        // One city = done. GoalManager emits GoalResolved and removes completed goals.
         foreach (var g in founder.Goals)
             if (g.Type == GoalType.FoundCity)
+            {
                 g.Progress = 1f;
+                g.IsComplete = true;
+            }
 
         FireSettlementFounded(stub, founder, world, pending);
 
@@ -289,7 +291,10 @@ public static partial class CivTracker
 
         foreach (var g in c.Goals)
             if (g.Type == GoalType.Alliance && g.TargetEntityId == target.Id)
+            {
                 g.Progress = 1f;
+                g.IsComplete = true;
+            }
 
         var payload = JsonSerializer.Serialize(new AllianceFormedPayload(
             c.Id.Value, c.Identity.Name,

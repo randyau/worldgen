@@ -717,6 +717,7 @@ public sealed class UtilityScorer
         ActionType.ContributeToTreasury => c.Personality.Loyalty * 0.7f + c.Personality.Compassion * 0.3f,
         ActionType.WithdrawFromTreasury => c.Personality.Ambition,
         ActionType.Pilgrimage       => c.Skills.Piety * 0.6f + c.Personality.Wonder * 0.4f,
+        ActionType.LandExpedition   => c.Personality.Ambition * 0.5f + c.Personality.Curiosity * 0.5f,
         _                           => 0.2f
     };
 

@@ -69,7 +69,7 @@ public sealed class GoalData
 {
     public GoalType   Type           { get; init; }
     public GoalObject Object         { get; init; }
-    public EntityId?  TargetEntityId { get; init; }
+    public EntityId?  TargetEntityId { get; set; }
     public TileCoord? TargetTile     { get; init; }
     public float      Priority       { get; set; }   // 0.0–1.0, recomputed each tick
     public float      Progress       { get; set; }   // 0.0–1.0

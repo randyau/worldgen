@@ -38,7 +38,6 @@ public sealed class CharacterBehaviorPhase
 
         // Snapshot to avoid modify-during-iteration
         var characters = world.Entities.Characters.ToList();
-        var deathsThisTick = new List<(EntityId Id, string Name)>();
 
         // M15 15.1/15.2 — religion conversion + schism, run once per annual tick against the
         // tick-start snapshot (a religion founded later this same tick isn't yet a conversion
@@ -54,15 +53,15 @@ public sealed class CharacterBehaviorPhase
         {
             if (!c.IsAlive) continue;
             UpdateLifecycle(c, world, tick, pending);
-            if (!c.IsAlive) { deathsThisTick.Add((c.Id, c.Identity.Name)); continue; }
+            if (!c.IsAlive) continue;
 
             // Annual disease: exposure at infected settlements, health drain, natural recovery
             if (isAnnualTick) ProcessAnnualDisease(c, world, pending);
-            if (!c.IsAlive) { deathsThisTick.Add((c.Id, c.Identity.Name)); continue; }
+            if (!c.IsAlive) continue;
 
             // M16 16.1b — harsh winter: global Health drain while active
             if (isAnnualTick) ProcessAnnualHarshWinter(c, world, pending);
-            if (!c.IsAlive) { deathsThisTick.Add((c.Id, c.Identity.Name)); continue; }
+            if (!c.IsAlive) continue;
 
             // Annual religion: progress existing FoundReligion goal first; then try to form one
             if (isAnnualTick)
@@ -90,7 +89,6 @@ public sealed class CharacterBehaviorPhase
             if (c.IsAlive && c.Health <= 0)
             {
                 KillCharacter(c, world, "wounds", pending);
-                deathsThisTick.Add((c.Id, c.Identity.Name));
             }
             if (!c.IsAlive) continue;
             var cmd = _scorer.SelectAction(c, world, _cfg);
@@ -116,6 +114,11 @@ public sealed class CharacterBehaviorPhase
                 deathEventIndex[ids[0]] = i;
         }
 
+        // Taken from the roster rather than recorded at each kill site: beasts, lost expeditions and
+        // later phases of the previous tick all kill characters, and every death needs mourners.
+        var deathsThisTick = characters.Where(ch => !ch.IsAlive)
+            .Select(ch => (Id: ch.Id, Name: ch.Identity.Name))
+            .ToList();
         foreach (var (deadId, deadName) in deathsThisTick)
         {
             var mourners = new List<(EntityId, float)>();
