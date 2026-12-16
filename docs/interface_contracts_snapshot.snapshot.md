@@ -57,6 +57,10 @@ public sealed record WorldSnapshot(
     // Save state (M3 Phase 3.6) — used by UI to show "Saving..." overlay
     bool IsSaving     = false,
     long LastSaveTick = -1,
+    // Count of saves that have finished (successfully or not) since this world started, and the
+    // error from the latest one. The UI announces a result each time the count changes.
+    int     SavesCompleted = 0,
+    string? SaveError      = null,
 
     // Artifact system (M5) — all artifacts known to the world at snapshot time
     // Includes destroyed artifacts so the UI can display historical context if needed.
@@ -289,4 +293,4 @@ public sealed record CharacterWatchSnapshot(
     IReadOnlyList<GoalWatchEntry> Goals);
 ```
 
-<!-- content-hash: fecbf1dfb73acae7 -->
+<!-- content-hash: 06497eb1b5b16ecf -->

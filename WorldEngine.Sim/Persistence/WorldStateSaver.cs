@@ -13,7 +13,7 @@ public static class WorldStateSaver
     private const string MetaFile      = "meta.json";
     private const string StateFile     = "state.bin";
     private const string ConfigSubDir  = "config_snapshot";
-    public  const string FormatVersion = "3.6";
+    public  const string FormatVersion = "3.7";
 
     // ── Save ─────────────────────────────────────────────────────────────────
 
@@ -77,7 +77,7 @@ public static class WorldStateSaver
     // ── Load ─────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Deserializes WorldState from saveDir. Regenerates TileGrid from saved seed.
+    /// Deserializes WorldState from saveDir.
     /// Throws if save is missing or version is incompatible.
     /// </summary>
     public static WorldState Load(string saveDir, SimConfig cfg)

@@ -30,7 +30,6 @@ public sealed class PhaseRunner
     private readonly TerritoryPhase          _territoryPhase;
     private readonly Action<SimPhase>? _phaseObserver;
     private readonly List<PendingEvent> _injectedEvents = new();
-    private int _lastAnnualTickYear;
 
     // Event write batching: accumulate events and write in bulk every N ticks
     private readonly List<(PendingEvent Pe, SimEvent Ev)> _pendingEventBatch = new();
@@ -89,9 +88,9 @@ public sealed class PhaseRunner
     public void RunTick(WorldState world)
     {
         bool isAnnualTick = world.CurrentSeason == Season.Spring
-            && world.CurrentYear != _lastAnnualTickYear;
+            && world.CurrentYear != world.LastAnnualTickYear;
         if (isAnnualTick)
-            _lastAnnualTickYear = world.CurrentYear;
+            world.LastAnnualTickYear = world.CurrentYear;
 
         var pending = RunEnvironmentalPhase(world, isAnnualTick);
         pending.AddRange(_injectedEvents);

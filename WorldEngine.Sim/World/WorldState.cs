@@ -60,6 +60,8 @@ public sealed class WorldState : IWorldStateReadOnly
     public Dictionary<TileCoord, TileImprovement> ImprovementMap  { get; } = new();
     /// <summary>All legendary artifacts ever created in this world, keyed by artifact id.</summary>
     public Dictionary<ArtifactId, Artifact>        Artifacts       { get; } = new();
+    /// <summary>Id the next artifact will take. Saved with the world, so ids survive a reload.</summary>
+    public long NextArtifactId { get; set; } = 1;
     public RelationshipGraph                       Relationships   { get; } = new();
     public int NextCivId { get; set; } = 1;
 
@@ -128,6 +130,8 @@ public sealed class WorldState : IWorldStateReadOnly
     public int CurrentYear { get; internal set; } = 1;
     public Season CurrentSeason { get; internal set; } = Season.Spring;
     public long CurrentTick { get; internal set; }
+    /// <summary>Year whose annual phases have already run; stops a reload running them twice.</summary>
+    public int LastAnnualTickYear { get; internal set; }
 
     // === DRIFT PARAMETERS (genesis = zero/defaults) ===
     /// <summary>

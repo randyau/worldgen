@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using WorldEngine.Sim.Civilizations;
 using WorldEngine.Sim.Config;
 using WorldEngine.Sim.Core;
@@ -6,6 +7,7 @@ using WorldEngine.Sim.Entities.Artifacts;
 using WorldEngine.Sim.Entities.Beasts;
 using WorldEngine.Sim.Entities.Characters;
 using WorldEngine.Sim.Economy;
+using WorldEngine.Sim.Tiles;
 using WorldEngine.Sim.Tiles.LocalScale;
 using WorldEngine.Sim.World;
 using WorldEngine.Sim.WorldGen;
@@ -15,7 +17,7 @@ namespace WorldEngine.Sim.Persistence;
 
 /// <summary>
 /// Maps between WorldState and WorldStateDto.
-/// Regenerates TileGrid + SeasonalProfiles from saved seed+dimensions (deterministic).
+/// SeasonalProfiles are regenerated from seed and dimensions; the tile grid is saved as-is.
 /// </summary>
 internal static class WorldStateMapper
 {
@@ -93,7 +95,29 @@ internal static class WorldStateMapper
             TradeRoutes:                 MapTradeRoutes(w),
             TradeRouteFormationProgress: w.TradeRouteFormationProgress
                                           .ToDictionary(kv => RouteKey(kv.Key), kv => kv.Value),
-            Artifacts:                   MapArtifacts(w));
+            Artifacts:                   MapArtifacts(w),
+            Tiles:                       MapTiles(w.TileGrid),
+            LastAnnualTickYear:          w.LastAnnualTickYear,
+            NextArtifactId:              w.NextArtifactId);
+    }
+
+    private static byte[] MapTiles(TileGrid grid)
+    {
+        var tiles = new TileData[grid.TileWidth * grid.TileHeight];
+        for (int y = 0; y < grid.TileHeight; y++)
+            for (int x = 0; x < grid.TileWidth; x++)
+                tiles[y * grid.TileWidth + x] = grid.GetTile(new TileCoord(x, y));
+        return MemoryMarshal.AsBytes(tiles.AsSpan()).ToArray();
+    }
+
+    private static void RestoreTiles(byte[] bytes, TileGrid grid)
+    {
+        var tiles = MemoryMarshal.Cast<byte, TileData>(bytes);
+        if (tiles.Length != grid.TileWidth * grid.TileHeight)
+            throw new InvalidOperationException("Saved tile data does not match the world's dimensions.");
+        for (int y = 0; y < grid.TileHeight; y++)
+            for (int x = 0; x < grid.TileWidth; x++)
+                grid.SetTile(new TileCoord(x, y), tiles[y * grid.TileWidth + x]);
     }
 
     private static List<ArtifactDto> MapArtifacts(WorldState w) =>
@@ -362,7 +386,7 @@ internal static class WorldStateMapper
             g.TargetEntityId?.Value,
             g.TargetTile.HasValue ? TileKey(g.TargetTile.Value) : null,
             g.Priority, g.Progress, g.IsComplete, g.StaleSince,
-            g.Intensity, g.FormedTick, g.ResourceTag);
+            g.Intensity, g.FormedTick, g.ResourceTag, g.CovetedArtifactId.Value);
 
     private static List<RelationshipEdgeDto> MapRelationships(WorldState w) =>
         w.Relationships.AllEdges.Select(e => new RelationshipEdgeDto(
@@ -380,7 +404,7 @@ internal static class WorldStateMapper
             TileWidthKm = dto.TileWidthKm
         };
 
-        // 2. Regenerate TileGrid + SeasonalProfiles from seed (deterministic)
+        // 2. Regenerate TileGrid + SeasonalProfiles from seed; saved tiles are applied over it below
         var ctx = new WorldGenContext(worldCfg, cfg);
         ctx.Tectonic  = new TectonicLayer().Generate(ctx);
         ctx.Elevation = new ElevationLayer().Generate(ctx);
@@ -402,11 +426,14 @@ internal static class WorldStateMapper
         // 5. Create WorldState with saved resource registry
         var world = new WorldState(worldCfg, cfg, assembled.TileGrid, assembled.SeasonalProfiles,
             resourceRegistry, dto.StormCorridorNormalizedLat);
+        if (dto.Tiles is not null)
+            RestoreTiles(dto.Tiles, world.TileGrid);
 
         // 6. Restore time
         world.CurrentYear   = dto.CurrentYear;
         world.CurrentSeason = (Season)dto.CurrentSeason;
         world.CurrentTick   = dto.CurrentTick;
+        world.LastAnnualTickYear = dto.LastAnnualTickYear;
 
         // 7. Restore environmental drift
         world.GlobalTemperatureAnomaly     = dto.GlobalTemperatureAnomaly;
@@ -502,7 +529,6 @@ internal static class WorldStateMapper
         }
 
         // 15. Restore entities
-        long maxEntityId = 0;
         foreach (var edto in dto.Entities)
         {
             IEntity entity = edto.Kind switch
@@ -513,12 +539,7 @@ internal static class WorldStateMapper
                 _       => throw new InvalidOperationException($"Unknown entity kind: {edto.Kind}")
             };
             world.Entities.Add(entity);
-            maxEntityId = Math.Max(maxEntityId, entity.Id.Value);
         }
-
-        // Advance entity ID counter past all loaded IDs to prevent collisions
-        if (maxEntityId > 0)
-            EntityId.EnsureCounterExceeds(maxEntityId);
 
         // 16. Restore relationships
         foreach (var r in dto.Relationships)
@@ -601,6 +622,10 @@ internal static class WorldStateMapper
                     RuinOriginCivId:          a.RuinOriginCivId,
                     RuinOriginYear:           a.RuinOriginYear);
             }
+
+        // Older saves have no counter; continue past the highest id they hold.
+        world.NextArtifactId = dto.NextArtifactId
+            ?? world.Artifacts.Keys.Select(id => id.Value).DefaultIfEmpty(0).Max() + 1;
 
         return world;
     }
@@ -734,7 +759,8 @@ internal static class WorldStateMapper
                 StaleSince     = gd.StaleSince,
                 Intensity      = gd.Intensity,
                 FormedTick     = gd.FormedTick,
-                ResourceTag    = gd.ResourceTag
+                ResourceTag    = gd.ResourceTag,
+                CovetedArtifactId = new ArtifactId(gd.CovetedArtifactId)
             });
 
         return character;

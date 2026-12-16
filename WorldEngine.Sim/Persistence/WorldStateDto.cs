@@ -85,7 +85,12 @@ public sealed record WorldStateDto(
     Dictionary<string, int>?                         TradeRouteFormationProgress = null,
     // M17 — artifacts (M5) were never persisted before this; appended at the end with a default,
     // same local-dev-save convention as WatchedEntityId above.
-    List<ArtifactDto>?                               Artifacts = null
+    List<ArtifactDto>?                               Artifacts = null,
+    // Added in format 3.7. All default so older saves still load.
+    // Tiles: raw TileData, row-major. The sim changes tiles, so the seed alone cannot rebuild them.
+    byte[]?                                          Tiles = null,
+    int                                              LastAnnualTickYear = 0,
+    long?                                            NextArtifactId = null
 );
 
 // ─── Environment ──────────────────────────────────────────────────────────────
@@ -336,7 +341,8 @@ public sealed record GoalDataDto(
     int     StaleSince,
     float   Intensity,
     int     FormedTick,
-    string? ResourceTag);
+    string? ResourceTag,
+    long    CovetedArtifactId = 0);
 
 public sealed record LivelihoodDataDto(
     int    Role,

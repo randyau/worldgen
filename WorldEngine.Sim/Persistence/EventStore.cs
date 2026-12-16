@@ -263,7 +263,8 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
 
     private const string _insertEdgeSql = """
         INSERT OR IGNORE INTO CausalEdges (PredecessorId, SuccessorId)
-        VALUES (@PredecessorId, @SuccessorId);
+        SELECT @PredecessorId, @SuccessorId
+        WHERE EXISTS (SELECT 1 FROM Events WHERE Id = @PredecessorId);
         """;
 
     private const string _insertEntitySql = """

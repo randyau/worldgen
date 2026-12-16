@@ -27,7 +27,7 @@ public static class ArtifactRegistry
         ArtifactOwner owner)
     {
         var artifact = new Artifact(
-            Id:           ArtifactId.New(),
+            Id:           new ArtifactId(w.NextArtifactId++),
             Name:         name,
             Category:     cat,
             CreatedYear:  year,

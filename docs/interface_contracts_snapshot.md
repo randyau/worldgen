@@ -1,4 +1,4 @@
-<!-- contract-snapshot-hash: fecbf1dfb73acae7 -->
+<!-- contract-snapshot-hash: 06497eb1b5b16ecf -->
 # Interface Contracts — Snapshot & World Structures
 **Parent:** `interface_contracts.md` | **Version:** 0.9 | **Status:** living document, kept current via SCIP-verified snapshots
 
@@ -280,6 +280,9 @@ public sealed record WorldSnapshot(
     // Save state — used by UI to show "Saving..." overlay
     bool IsSaving     = false,
     long LastSaveTick = -1,
+    // Finished-save count and latest save error; the UI announces a result when the count changes
+    int     SavesCompleted = 0,
+    string? SaveError      = null,
 
     // Artifact system (M5) — all artifacts known to the world at snapshot time, including
     // destroyed ones so the UI can show historical context.

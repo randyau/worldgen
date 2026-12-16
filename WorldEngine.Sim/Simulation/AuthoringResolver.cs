@@ -89,8 +89,9 @@ internal static class AuthoringResolver
         if (!world.ActiveTileDisasters.TryGetValue(coord, out var list))
             world.ActiveTileDisasters[coord] = list = new List<ActiveDisaster>();
         list.Add(disaster);
-        var tile = world.TileGrid.GetTile(coord);
+        var tile = world.TileGrid.GetTile(coord);   // a copy: must be written back
         tile.DynFlags |= TileDynFlags.HasActiveDisaster;
+        world.TileGrid.SetTile(coord, tile);
     }
 
     // ── Spawn Character ───────────────────────────────────────────────────────
