@@ -102,6 +102,9 @@ internal static class AuthoringResolver
 
         long seq = DeterministicId.Seq(DeterministicIdSystem.AuthoringSpawn,
             world.CurrentTick * 997L + cmd.Coord.X * 31L + cmd.Coord.Y);
+        // The id comes from tick and tile, so a second spawn on the same tile while paused would
+        // otherwise reuse it and overwrite the first character in the registry.
+        while (world.GetEntity(new EntityId(seq)) is not null) seq++;
         var tileData = world.TileGrid.GetTile(cmd.Coord);
         var biome    = (BiomeType)tileData.BiomeType;
 
@@ -142,10 +145,10 @@ internal static class AuthoringResolver
         switch (cmd.Nudge)
         {
             case CharacterNudge.RaiseMorale:
-                ch.Wellbeing = Math.Clamp(ch.Wellbeing + 0.4f, 0f, 1f);
+                ch.Wellbeing = Math.Clamp(ch.Wellbeing + 0.4f, -1f, 1f);
                 break;
             case CharacterNudge.LowerMorale:
-                ch.Wellbeing = Math.Clamp(ch.Wellbeing - 0.4f, 0f, 1f);
+                ch.Wellbeing = Math.Clamp(ch.Wellbeing - 0.4f, -1f, 1f);
                 break;
             case CharacterNudge.SetWander:
                 ch.Goals.RemoveAll(g => g.Type != GoalType.Survive);

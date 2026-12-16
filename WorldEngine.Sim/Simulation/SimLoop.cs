@@ -158,7 +158,7 @@ public sealed class SimLoop
         _stateCache.Commit(snapshot);
     }
 
-    private void ApplyCommand(ICommand cmd)
+    internal void ApplyCommand(ICommand cmd)
     {
         switch (cmd)
         {
@@ -191,6 +191,9 @@ public sealed class SimLoop
                         ? entity.Kind
                         : EntityKind.Tier1Character; // entity not found (e.g. already died) — harmless default, SnapshotBuilder no-ops when the id can't be resolved
                 }
+                break;
+            case AuthorPlaceArtifact or AuthorTriggerDisaster or AuthorSpawnCharacter or AuthorNudgeCharacter:
+                AuthoringResolver.Resolve(cmd, _world, _phaseRunner);
                 break;
             case SaveWorld sv:
                 TriggerSave(sv.SaveDir);
