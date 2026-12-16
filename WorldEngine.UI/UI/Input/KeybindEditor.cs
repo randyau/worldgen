@@ -36,11 +36,32 @@ public sealed class KeybindEditor : IWeWidget
     public bool TryCaptureKey(Keys key, bool ctrl)
     {
         if (_awaitingCommandId is null) return false;
+
+        // A rebind left pending in a closed panel must not swallow a later keypress.
+        if (!IsOnScreen())
+        {
+            _awaitingCommandId = null;
+            Rebuild();
+            return false;
+        }
+        if (key == Keys.Escape)
+        {
+            _awaitingCommandId = null;
+            Rebuild();
+            return true;
+        }
         _keybinds.Bind(_awaitingCommandId, key, ctrl);
         _awaitingCommandId = null;
         Rebuild();
         _onChanged?.Invoke();
         return true;
+    }
+
+    private bool IsOnScreen()
+    {
+        for (Widget? w = _root.Root; w is not null; w = w.Parent)
+            if (!w.Visible) return false;
+        return _root.Root.Desktop is not null;
     }
 
     public void Rebuild()
@@ -50,7 +71,7 @@ public sealed class KeybindEditor : IWeWidget
         if (_awaitingCommandId is { } pendingId)
         {
             var pendingCmd = _commands.ById(pendingId);
-            _root.Add(new WeText($"Press a key to bind \"{pendingCmd?.Label}\"…", color: UiTheme.ColorRole.AccentInteractive));
+            _root.Add(new WeText($"Press a key to bind \"{pendingCmd?.Label}\" (Esc cancels)…", color: UiTheme.ColorRole.AccentInteractive));
         }
 
         foreach (var group in _commands.Commands.GroupBy(c => c.Category))

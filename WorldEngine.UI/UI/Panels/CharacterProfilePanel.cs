@@ -1,3 +1,4 @@
+using WorldEngine.UI.UI.Present;
 using System.Text.Json;
 using Myra.Graphics2D.UI;
 using WorldEngine.Sim.Config;
@@ -91,7 +92,7 @@ public sealed class CharacterProfilePanel : IToggleablePanel
             {
                 _content.Add(SectionHeader.Build(live.Name));
                 _content.Add(new WeText(
-                    $"HP {live.HealthFraction:P0}  Age {live.AgeSeason}s" + (live.CivName is not null ? $"  [{live.CivName}]" : ""),
+                    $"HP {live.HealthFraction:P0}  Age {Presenter.Age(live.AgeSeason)}" + (live.CivName is not null ? $"  [{live.CivName}]" : ""),
                     color: UiTheme.ColorRole.TextSecondary));
                 _content.Add(new WeText(
                     "Full life history not available yet — the history summary rebuilds periodically.",

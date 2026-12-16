@@ -98,6 +98,7 @@ public sealed class KeybindRegistry
         {
             Keys.OemQuestion => "?",
             Keys.Escape      => "Esc",
+            Keys.OemComma    => ",",
             _                => b.Key.ToString()
         };
         return b.Ctrl ? $"Ctrl+{k}" : k;

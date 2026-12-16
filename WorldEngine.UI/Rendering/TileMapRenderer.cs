@@ -12,8 +12,8 @@ public sealed class TileMapRenderer(GraphicsDevice gd, Camera2D camera)
 {
     private readonly Texture2D _pixel = CreatePixel(gd);
 
-    // Must match Game1.SidebarWidth — tiles must not render into the sidebar area
-    private const int SidebarWidth = 360;
+    /// <summary>Screen x where the map area ends; 0 draws to the viewport edge.</summary>
+    public int RightEdge { get; set; }
 
     public void Draw(SpriteBatch sb, WorldSnapshot snapshot)
     {
@@ -24,7 +24,7 @@ public sealed class TileMapRenderer(GraphicsDevice gd, Camera2D camera)
         // Compute visible tile range — clip right edge to map area, excluding sidebar
         int screenW   = sb.GraphicsDevice.Viewport.Width;
         int screenH   = sb.GraphicsDevice.Viewport.Height;
-        int mapWidth  = screenW - SidebarWidth;
+        int mapWidth  = RightEdge > 0 ? RightEdge : screenW;
         var tl = camera.ScreenToTile(Vector2.Zero);
         var br = camera.ScreenToTile(new Vector2(mapWidth, screenH));  // stop at sidebar boundary
         int minX = tl.X - 1;

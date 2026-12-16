@@ -188,7 +188,7 @@ public sealed class TileInspectorPanel : IWorkspacePanel
             row.Add(watchBtn);
             _content.Add(row);
 
-            _content.Add(StatRow.Build("  Status", $"HP {b.HealthFraction:P0}  Food {b.FoodFraction:P0}  Age {b.AgeSeason}"));
+            _content.Add(StatRow.Build("  Status", $"HP {b.HealthFraction:P0}  Food {b.FoodFraction:P0}  Age {Presenter.Age(b.AgeSeason)}"));
         }
     }
 
@@ -216,7 +216,7 @@ public sealed class TileInspectorPanel : IWorkspacePanel
             row.Add(watchBtn);
             _content.Add(row);
 
-            _content.Add(StatRow.Build("  Status", $"HP {c.HealthFraction:P0}  Age {c.AgeSeason}s  [{present.Wellbeing(c.Wellbeing)}]"));
+            _content.Add(StatRow.Build("  Status", $"HP {c.HealthFraction:P0}  Age {Presenter.Age(c.AgeSeason)}  [{present.Wellbeing(c.Wellbeing)}]"));
 
             AddCharacterArtifacts(c.Id.Value, snapshot);
         }
@@ -230,7 +230,7 @@ public sealed class TileInspectorPanel : IWorkspacePanel
             row.Add(watchBtn);
             _content.Add(row);
 
-            _content.Add(StatRow.Build("  Status", $"HP {c.HealthFraction:P0}  Age {c.AgeSeason}s"));
+            _content.Add(StatRow.Build("  Status", $"HP {c.HealthFraction:P0}  Age {Presenter.Age(c.AgeSeason)}"));
         }
     }
 

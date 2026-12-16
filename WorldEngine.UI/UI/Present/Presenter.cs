@@ -25,6 +25,14 @@ public sealed class Presenter
         return tens[n / 10] + ones[n % 10];
     }
 
+    // ── Ages ─────────────────────────────────────────────────────────────────
+
+    /// <summary>Sim ticks in one year; set from config when a world starts.</summary>
+    public static int TicksPerYear { get; set; } = new Sim.Config.SimLoopConfig().TicksPerYear;
+
+    /// <summary>An age held in sim ticks, as years.</summary>
+    public static string Age(long ticks) => $"{ticks / TicksPerYear} yrs";
+
     // ── Units (moved from TileInspectorPanel) ───────────────────────────────
 
     /// <summary>Raw 0–255 temperature byte to Celsius.</summary>

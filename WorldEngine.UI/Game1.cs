@@ -364,6 +364,8 @@ public sealed class Game1 : Game
         _ = floatBounds; // Float region is viewport-sized; content self-sizes, only anchored top-left.
 
         _localViewScreen?.SetBounds(_layoutHost.Slot(RegionSlot.MapCanvas).Bounds);
+        if (_tileRenderer is not null)
+            _tileRenderer.RightEdge = _layoutHost.Slot(RegionSlot.MapCanvas).Bounds.Right;
     }
 
     protected override void Update(GameTime gameTime)
@@ -511,6 +513,7 @@ public sealed class Game1 : Game
 
         var simCfg = SimConfigLoader.LoadOrCreateDefault();
         _simConfig = simCfg;
+        Presenter.TicksPerYear = simCfg.SimLoop.TicksPerYear;
         _simConfigDefaults = SimConfigLoader.LoadOrCreateDefault();
         var beastCatalog = BeastCatalogLoader.LoadOrCreateDefault();
 
@@ -615,6 +618,12 @@ public sealed class Game1 : Game
         _tileInspector.OnViewLocal = (coord, tile) => ShowLocalView(coord, tile);
 
         _eventLog!.OnCharacterProfile = id => _selectionBus?.Select(new EntityRef(SelectionKind.Character, id, default));
+        _eventLog.OnClearFocus        = () =>
+        {
+            _focusLens?.Clear();
+            // Refresh now: while paused no new snapshot will arrive to do it.
+            _eventLog.Refresh();
+        };
         _eventLog.OnCiv               = id => _selectionBus?.Select(new EntityRef(SelectionKind.Civ, id, default));
         _eventLog.OnCauseChain        = evId => ShowCauseChainDialog(evId);
 
@@ -701,7 +710,7 @@ public sealed class Game1 : Game
             _lastSnapshot?.IsPaused == true ? SimSpeed.Normal : SimSpeed.Paused)), Keys.Space));
         cmds.Register(new UiCommand("world.newworld",   "New world",      "World", ConfirmNewWorld, Keys.N));
         cmds.Register(new UiCommand("world.save",       "Save world",     "World", () => _commandQueue.Enqueue(new SaveWorld(SaveDir)), Keys.S, DefaultCtrl: true));
-        cmds.Register(new UiCommand("select.clear",     "Deselect tile",  "World", () => _commandQueue.Enqueue(new SetInspectedTile(null)), Keys.Escape));
+        cmds.Register(new UiCommand("select.clear",     "Clear selection", "World", () => _selectionBus?.Clear(), Keys.Escape));
 
         _commands = cmds;
         _keybinds = new KeybindRegistry(cmds);
@@ -1005,6 +1014,8 @@ public sealed class Game1 : Game
         if (_crashLabel is not null) _crashLabel.Visible = false;
 
         // Dispose timeline texture
+        if (_desktop?.Root is Panel dp && _timeline is not null)
+            dp.Widgets.Remove(_timeline.ScrubLabel);
         _timeline?.Dispose();
         _timeline = null;
 
@@ -1016,8 +1027,6 @@ public sealed class Game1 : Game
         _commandQueue.Enqueue(new ExitSpotlight());
         _spotlightCharacterId = null;
         _godModePanel = null;
-        if (_desktop?.Root is Panel dp && _timeline is not null)
-            dp.Widgets.Remove(_timeline.ScrubLabel);
         _civHistory?.Hide();
         _focusLens?.Clear();
         _charWatch?.Hide();

@@ -1,3 +1,4 @@
+using WorldEngine.UI.UI.Present;
 using Myra.Graphics2D.UI;
 using WorldEngine.Sim.Core;
 using WorldEngine.UI.UI.Kit;
@@ -72,7 +73,7 @@ public sealed class BeastProfilePanel : IToggleablePanel
         var grid = new KeyValueGrid();
         grid.Add("Health", $"{beast.HealthFraction:P0}");
         if (beast.FoodFraction >= 0f) grid.Add("Food", $"{beast.FoodFraction:P0}");
-        grid.Add("Age", $"{beast.AgeSeason}s ({beast.AgeSeason / 16} yrs)");
+        grid.Add("Age", Presenter.Age(beast.AgeSeason));
         grid.Add("Status", beast.IsAlive ? "Alive" : "Dead");
         _content.Add(grid);
     }

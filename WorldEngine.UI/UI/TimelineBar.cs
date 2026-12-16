@@ -87,7 +87,7 @@ public sealed class TimelineBar : IDisposable
         else if (inBar && mouse.LeftButton == ButtonState.Released)
         {
             // Hover hint: explain the bar when not clicking
-            ScrubLabel.Text    = "History bar: blue=event density · gold dots=headlines · click to scrub to year";
+            ScrubLabel.Text    = "History bar: blue=event density · gold dots=headlines · hold to read off a year";
             ScrubLabel.Visible = true;
             ScrubLabel.Left    = barRect.X + 4;
             ScrubLabel.Top     = barRect.Y - 18;

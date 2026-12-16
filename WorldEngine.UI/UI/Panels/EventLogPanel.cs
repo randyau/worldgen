@@ -36,6 +36,10 @@ public sealed class EventLogPanel : IWorkspacePanel
     public Action<long>? OnCauseChain;
     public Action<long>? OnCharacterProfile;
     public Action<long>? OnCiv;
+    public Action? OnClearFocus;
+
+    private readonly HorizontalStackPanel _focusBar = new() { Spacing = 8, Visible = false };
+    private readonly Label _focusText = new() { TextColor = UiTheme.BodyText };
 
     public string Id => "eventlog";
     public string Title => "Event Log";
@@ -45,7 +49,17 @@ public sealed class EventLogPanel : IWorkspacePanel
     // rows; the M8.3.4 migration dropped that and let the list grow to fit content, which pushed
     // Filters/Tile Inspector out of the dock's own outer scroll region. Cap it here with its own
     // internal scrollbar, same as before.
-    public Widget Build() => PanelFrame.Build(Title, new ScrollViewer { Content = _list.Root, Height = 280 });
+    public Widget Build()
+    {
+        _focusBar.Widgets.Clear();
+        _focusBar.Widgets.Add(_focusText);
+        _focusBar.Widgets.Add(new WeButton("Show all", () => OnClearFocus?.Invoke(), WeButtonVariant.Link).Root);
+
+        var body = new VerticalStackPanel { Spacing = 4 };
+        body.Widgets.Add(_focusBar);
+        body.Widgets.Add(new ScrollViewer { Content = _list.Root, Height = 280 });
+        return PanelFrame.Build(Title, body);
+    }
 
     public void Bind(PanelContext ctx) => _ctx = ctx;
 
@@ -83,6 +97,11 @@ public sealed class EventLogPanel : IWorkspacePanel
         var focusTarget = _focusLens?.TargetId ?? 0;
         var rowIds      = rows.Select(ev => ev.Id.Value).ToList();
 
+        _focusBar.Visible = focusType != FocusType.None;
+        _focusText.Text   = focusType == FocusType.Civilization
+            ? "Dimming events from other civilizations."
+            : "Dimming events about other characters.";
+
         bool unchanged = _lastRowIds is not null
             && _lastFilter == _filter
             && _lastFocusType == focusType
@@ -109,7 +128,10 @@ public sealed class EventLogPanel : IWorkspacePanel
     private Widget BuildRow(SimEvent ev, IReadOnlyDictionary<long, string> civNames, Presenter present)
     {
         bool isFocused = _focusLens is null || _focusLens.Type == FocusType.None
-                       || _focusLens.FocusedEventIds.Contains(ev.Id.Value);
+                       || _focusLens.FocusedEventIds.Contains(ev.Id.Value)
+                       // Events newer than the pre-fetched set still name their subject.
+                       || (_focusLens.Type == FocusType.Character && ev.ActorId == _focusLens.TargetId)
+                       || (_focusLens.Type == FocusType.Civilization && ev.CivId == _focusLens.TargetId);
         var textColor = isFocused ? UiTheme.TierColor(ev.TierInvolvement) : UiTheme.TextDisabled;
 
         var tierStripe = new Panel { Width = 4, Height = 20, Background = new SolidBrush(UiTheme.TierColor(ev.TierInvolvement)) };
