@@ -35,12 +35,6 @@ public sealed class CharacterSimConfig
     // Expansion movement scoring — tile score adjustments when character has an active Expansion goal
     // Home-civ settlement tiles get this penalty so expansion characters leave rather than orbit home
     public int   ExpansionHomePenalty     { get; set; } = 120;
-    // Tiles outside every settlement's hinterland get this bonus — draws expansion chars toward open land
-    public int   ExpansionEmptyTileBonus  { get; set; } = 80;
-    // Additional bonus when an unclaimed tile is within this many tiles of a same-civ settlement;
-    // encourages blob-shaped growth rather than linear tendrils
-    public int   ExpansionCompactnessRadius { get; set; } = 8;
-    public int   ExpansionCompactnessBonus  { get; set; } = 60;
     // Hard cap on live local settlements per civilization; expansion goals stop forming beyond this
     public int   MaxSettlementsPerCiv      { get; set; } = 20;
 
@@ -51,10 +45,6 @@ public sealed class CharacterSimConfig
     public int   GlobalSettlementMinDist   { get; set; } = 3;
     // Score bonus when a tile is beyond ColonyMinDistance from all same-civ settlements
     public int   ColonyFrontierBonus       { get; set; } = 120;
-    // Ambition threshold to form a Colonize goal (higher than regular expansion)
-    public float ColonizeAmbitionThreshold { get; set; } = 0.5f;
-    // Hard cap on live colonies per civ; Colonize goals stop forming beyond this
-    public int   MaxColoniesPerCiv         { get; set; } = 5;
 
     // Founding-site scoring — additional score weight for FoundCity delegates in BestAdjacentTile.
     // Both inputs are pre-normalized 0–1 (ComputeDepositValue caps at 2.0, ComputeRouteBonus at 1.0)
@@ -160,32 +150,19 @@ public sealed class CharacterSimConfig
     // Misc
     public int   PerceptionRadius       { get; set; } = 3;
     public int   HealthPerSeasonHeal    { get; set; } = 5;
-    public int   CombatDamageBase       { get; set; } = 20;
     public int   MinFertilityToSettle    { get; set; } = 17;
     // Minimum base moisture (0-255) required to found a settlement.
     // Prevents founding on tiles that are climatically too dry to sustain a population.
     // Deposit-rich founding is still allowed below this threshold (miners live there anyway).
     public byte  MinBaseMoistureToSettle { get; set; } = 15;
-    // Characters will also settle low-fertility tiles that have deposits above this threshold
-    public float DepositSettleThreshold  { get; set; } = 0.5f;
-    // How much deposit value boosts the EstablishSettlement success probability multiplier
-    public float DepositScoreMultiplier  { get; set; } = 0.5f;
-    // How much route-position bonus boosts the EstablishSettlement success probability multiplier
-    public float RouteScoreMultiplier    { get; set; } = 0.3f;
     // ─── Alliance system ───────────────────────────────────────────────────────
     // Base + Sociability-scaled max alliances a character can hold (cross-civ only)
     public int   AllianceMaxBase             { get; set; } = 2;
     public int   AllianceMaxPerSociability   { get; set; } = 3;  // +floor(Sociability × this)
     // Trust floor below which an alliance dissolves on the annual check
     public float AllianceTrustFloor          { get; set; } = 0.1f;
-    // Trust drain applied to the attacker's allies when war is declared
-    public float AllianceWarTrustDrain       { get; set; } = 0.4f;
     // Trust drain on A's relationship with C when B (A's new ally) is allied with C (A's rival)
     public float EnemyOfAllyTrustDrain       { get; set; } = 0.15f;
-    // Intensity of the Protect goal seeded on allies of a civ under attack
-    public float AllyProtectGoalIntensity    { get; set; } = 0.6f;
-    // Intensity of the Acquire(Food) goal seeded on allied chars when a settlement strains
-    public float AllyDisasterAidIntensity    { get; set; } = 0.3f;
 
     // ─── Ruins ────────────────────────────────────────────────────────────────
     // Hard cooldown: a ruined tile cannot be settled at all for this many years after destruction.

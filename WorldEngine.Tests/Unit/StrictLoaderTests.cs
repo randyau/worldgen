@@ -81,8 +81,6 @@ public class StrictLoaderTests : IDisposable
         var toml = """
             [world_gen]
             default_tile_size_km = 10
-            default_width_km     = 4000
-            default_height_km    = 3000
 
             [world_gen.tectonics]
             plate_count = 15

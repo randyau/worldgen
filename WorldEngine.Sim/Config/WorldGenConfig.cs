@@ -4,9 +4,6 @@ namespace WorldEngine.Sim.Config;
 public class WorldGenConfig
 {
     public int DefaultTileSizeKm { get; set; } = 10;
-    public int DefaultWidthKm { get; set; } = 4000;
-    public int DefaultHeightKm { get; set; } = 3000;
-    public int ChunkSize { get; set; } = 16;
 
     /// <summary>Multiplier on magic intensity peaks (V2 stub).</summary>
     public float MagicIntensityScale { get; set; } = 1.0f;

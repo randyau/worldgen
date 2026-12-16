@@ -237,33 +237,6 @@ public sealed class Presenter
         _                                   => type.ToString()
     };
 
-    /// <summary>Intent phrase for a character goal type, e.g. "wants to found a city".</summary>
-    public string GoalIntentPhrase(GoalType type) => type switch
-    {
-        GoalType.Survive          => "struggling to survive",
-        GoalType.Security         => "seeking safety",
-        GoalType.Acquire          => "seeking resources",
-        GoalType.Flee             => "fleeing danger",
-        GoalType.Endure           => "enduring hardship",
-        GoalType.Dominance        => "seeking dominance over a rival",
-        GoalType.Alliance         => "seeking an alliance",
-        GoalType.Unify            => "seeking to unify with a rival",
-        GoalType.Bond             => "seeking companionship",
-        GoalType.Protect          => "protecting someone trusted",
-        GoalType.Avenge           => "seeking vengeance",
-        GoalType.Grieve           => "grieving a loss",
-        GoalType.Create           => "pursuing a creative work",
-        GoalType.FoundCity        => "wants to found a city",
-        GoalType.BuildImprovement => "planning an improvement",
-        GoalType.FoundReligion    => "wants to found a religion",
-        GoalType.SlayBeast        => "hunting a legendary beast",
-        GoalType.CovetArtifact    => "coveting an artifact",
-        GoalType.SeaVoyage        => "voyaging across the sea",
-        GoalType.Pilgrimage       => "on pilgrimage",
-        GoalType.LandExpedition   => "on a land expedition",
-        _                         => type.ToString()
-    };
-
     /// <summary>Name for a disaster type, e.g. "volcanic ashfall".</summary>
     public string DisasterName(DisasterType type) => type switch
     {
@@ -274,39 +247,9 @@ public sealed class Presenter
         _                          => type.ToString()
     };
 
-    /// <summary>Display name for an artifact category.</summary>
-    public string ArtifactCategoryName(ArtifactCategory category) => category switch
-    {
-        ArtifactCategory.Weapon  => "Weapon",
-        ArtifactCategory.Armor   => "Armor",
-        ArtifactCategory.Regalia => "Regalia",
-        ArtifactCategory.Tome    => "Tome",
-        ArtifactCategory.Relic   => "Relic",
-        ArtifactCategory.Jewelry => "Jewelry",
-        ArtifactCategory.Artwork => "Artwork",
-        _                        => category.ToString()
-    };
-
-    /// <summary>Display label for a selection kind, e.g. "Settlement".</summary>
-    public string SelectionKindLabel(SelectionKind kind) => kind switch
-    {
-        SelectionKind.Tile       => "Tile",
-        SelectionKind.Settlement => "Settlement",
-        SelectionKind.Character  => "Character",
-        SelectionKind.Civ        => "Civilization",
-        _                        => "None"
-    };
-
     // ── Names ────────────────────────────────────────────────────────────────
 
     /// <summary>Formats a character's name with an optional epithet, e.g. "Aria the Bold".</summary>
     public string CharacterName(string name, string? epithet) =>
         string.IsNullOrEmpty(epithet) ? name : $"{name} the {epithet}";
-
-    /// <summary>Formats a civilization label, annotating collapsed civs.</summary>
-    public string CivLabel(string name, bool isCollapsed) =>
-        isCollapsed ? $"{name} (collapsed)" : name;
-
-    /// <summary>Formats an in-world year/season, e.g. "Year 412, Autumn".</summary>
-    public string YearSeason(int year, Season season) => $"Year {year}, {season}";
 }

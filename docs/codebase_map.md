@@ -276,7 +276,6 @@ One-line description of every non-trivial source file. Check here before running
 - `Tooltip.cs` — Standard hover tooltip (framework §4.2/§7.3): consistent delay, cursor-follow, and viewport clamping so no tooltip can render off-screen (the timeline tooltip overflow bug).
 - `WeCheckBox.cs` — Layer 1 — labeled toggle wrapping the CheckBox compat shim.
 - `WeDropdown.cs` — Layer 1 — typed dropdown wrapping the ComboBox compat shim.
-- `WeIcon.cs` — Icon glyph with a mandatory tooltip/label (framework §4.1: "never icon-only for anything non-obvious"). No icon font is currently pinned in the project — renders a short text glyph until one is added.
 - `WeList.cs` — Vertical list of rows built from a data source. Non-virtualized — fine at current scale.
 - `WeScroll.cs` — Scroll container wrapping <see cref="ScrollViewer"/>. Content width is always <c>available width - UiTheme.ScrollReserve</c>, and the viewer clamps to its assigned height rather than growing past it — the single fix for the scrollbar-obstruction bug (framework §3.2).
 - `WeStack.cs` — Layer 1 — tokenized-spacing vertical/horizontal stacks wrapping Myra StackPanels.

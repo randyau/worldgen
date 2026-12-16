@@ -57,7 +57,6 @@ public sealed class Game1 : Game
     private OverlayBar? _overlayBar;
     private PanelMenuBar? _panelMenuBar;
     private TileInspectorPanel? _tileInspector;
-    private Panel? _mainUI;       // reference to the mainUI panel for post-sim panel injection
 
     // Narrative UI panels (created in StartSim, after historyQuery is available)
     private CharacterProfilePanel? _charProfile;
@@ -265,7 +264,6 @@ public sealed class Game1 : Game
 
         // Main UI — root Panel so children can overlap the map freely
         var mainUI = new Panel { Visible = false, Id = "MainUI" };
-        _mainUI = mainUI;
 
         // TopBar region content: time controls + overlay bar stacked, one backed strip.
         _topBarStack = new WeVStack(UiTheme.Space.Xs);

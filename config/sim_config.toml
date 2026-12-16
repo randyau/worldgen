@@ -30,9 +30,6 @@
 
 [world_gen]
 default_tile_size_km    = 10      # Real-world km per world-scale tile
-default_width_km        = 4000    # Default world width (Europe-scale)
-default_height_km       = 3000    # Default world height (Europe-scale)
-chunk_size              = 16      # Tile grid chunk dimensions (16×16 tiles per chunk)
 magic_intensity_scale       = 1.0  # Multiplier on magic intensity peaks (V2 stub)
 fertility_micro_variance    = 20   # ±range of high-freq noise applied to tile fertility at world gen;
                                    # breaks intra-biome tile homogeneity so characters prefer specific tiles
@@ -41,7 +38,6 @@ fertility_micro_octaves    = 3     # FastNoiseLite fractal octave count for the 
 
 [world_gen.elevation]
 noise_scale             = 0.3     # How much noise varies elevation around tectonic baseline
-mountain_threshold      = 0.7     # Elevation above which terrain is classified as mountain
 tectonic_intensity      = 0.8     # How dramatic plate collision effects are (0=gentle, 1=extreme)
 smoothing_passes        = 3       # Box-blur passes on elevation after normalization.
                                    # Softens fault-line steps so rivers curve naturally. 0=off.
@@ -66,7 +62,6 @@ min_ocean8_neighbors    = 5       # Threshold for erosion: tiles with this many 
 # World-gen mineral density
 iron_density            = 0.08    # Fraction of mountain/hill tiles with iron deposits
 copper_density          = 0.04    # Fraction of volcanic-adjacent tiles with copper
-tin_density             = 0.015   # Fraction of eligible tiles with tin (rare by design)
 precious_metal_density  = 0.005   # Fraction of volcanic tiles with precious metals
 rare_resource_density   = 0.003   # Fraction of tiles with rare/magical resources
 # Absolute roll cutoffs for the deposit-selection chain (see ResourceLayer) — not summed with the
@@ -227,7 +222,6 @@ mountain_elevation_threshold      = 180    # Byte elevation above which rain sha
 monsoon_moisture_threshold        = 160    # Byte moisture above which tile is monsoon zone
 storm_corridor_normalized_lat     = 0.35   # Fractional latitude of storm corridor center (0=S, 1=N)
 storm_corridor_half_width         = 0.08   # Fraction of world height defining storm corridor band
-storm_corridor_moisture_bonus_genesis = 0.3  # Moisture bonus multiplier during storm season
 
 # Phase 5 additions — climate drift and sea level
 annual_temp_drift_rate            = 0.05    # degrees per year; 0 = stable climate
@@ -362,9 +356,6 @@ shelter_comfort_temp_high = 180   # byte; tile BaseTemperature above this → he
 shelter_temperature_scale = 0.8   # max additional decay multiplier at temp extremes (0→low or 255→high)
                                    # At scale=0.8: extreme cold/heat → 1.8× decay; settlement (+0.10) still net-positive
 expansion_home_penalty    = 120   # tile score penalty applied to own-civ settlement tiles when character has Expansion goal (pushes them to leave)
-expansion_empty_tile_bonus = 80   # tile score bonus for tiles outside every settlement's hinterland when Expansion goal is active
-expansion_compactness_radius = 8  # max tile distance from a same-civ settlement that earns the compactness bonus
-expansion_compactness_bonus  = 60 # bonus added when an unclaimed tile is near an existing same-civ settlement (encourages blob growth)
 max_settlements_per_civ      = 15  # generous backstop; splinter mechanic (S2) is the real soft cap at ~3–7 cities
                                    # (was 5 — primary limiter, removed; S1 growth overhaul 2026-07-18)
 
@@ -375,8 +366,6 @@ global_settlement_min_dist  = 3    # minimum tiles from ANY existing settlement 
                                    # (was 8→4→3; S4 verification: 4 was the primary growth binder — at 10 km/tile,
                                    # 30 km city spacing is historically reasonable; 2026-07-18)
 colony_frontier_bonus       = 120  # tile score bonus for candidate tiles in frontier territory
-colonize_ambition_threshold = 0.5  # min Ambition to form a Colonize goal (was 0.72 — too restrictive; S1 2026-07-18)
-max_colonies_per_civ        = 5    # hard cap on live colonies (was 3; S1 growth overhaul 2026-07-18)
 founding_deposit_weight     = 6    # founding-site score weight for resource deposit value (0-1 normalized, capped 2.0 before scaling)
 founding_route_weight       = 4    # founding-site score weight for trade-route positioning (0-1 normalized)
 max_cities_per_civ          = 15   # total city cap per civ (was 8; soft backstop, splinter is real limiter; S1 2026-07-18)
@@ -415,13 +404,9 @@ softmax_temp_min          = 0.5
 softmax_temp_max          = 2.0
 perception_radius         = 3
 health_per_season_heal    = 5
-combat_damage_base        = 20
 min_fertility_to_settle      = 5    # floor for founding — desert/tundra allowed; food model constrains pop there naturally
                                    # (was 90→30→17→5; 17 blocked desert/tundra (BaseFertility 5/10) causing 0 expansions in 64k years; 2026-07-19)
 min_base_moisture_to_settle  = 5    # effectively zero — hardcoded land moisture floor is 10 so all land passes; moisture no longer gates founding
-deposit_settle_threshold     = 0.5    # min deposit value to settle despite low fertility
-deposit_score_multiplier     = 0.5    # how much deposit value boosts establish score
-route_score_multiplier       = 0.3    # how much route-position bonus boosts establish score
 # Ruins — founding score penalty for building on a destroyed or abandoned settlement site
 ruin_cooldown_years           = 10    # hard block: cannot settle a ruined tile for this many years (deposit override disabled)
 ruin_founding_penalty         = 0.4   # score penalty after cooldown expires (0–1); high deposits or fertility can still overcome it
@@ -431,10 +416,7 @@ ruin_decay_half_life_years    = 50    # years for the penalty to halve (exponent
 alliance_max_base             = 2     # minimum alliance slots per character
 alliance_max_per_sociability  = 3     # +floor(Sociability × this) extra slots; Soc=1.0 → 5 slots total
 alliance_trust_floor          = 0.1   # trust below this dissolves the alliance on annual check
-alliance_war_trust_drain      = 0.4   # trust drained from aggressor to target's allies on war declaration
 enemy_of_ally_trust_drain     = 0.15  # trust drain on C when A allies B who is already allied with C's rival
-ally_protect_goal_intensity   = 0.6   # priority of the Protect goal seeded on allies when their ally is attacked
-ally_disaster_aid_intensity   = 0.3   # (reserved for future goal seeding; merchant routing handles aid currently)
 # War lifecycle keys moved to [war] section (D5 consolidation — see below)
 # Rivalry cap scales with Aggression: max = floor(base + Aggression × per_aggression)
 # Aggression=0 → 1 rival max; Aggression=1.0 → 4 rivals max
@@ -758,7 +740,6 @@ growth_event_threshold_pct  = 0.05   # 5% growth vs start-of-tick pop; fires on 
 shrink_event_threshold_pct  = 0.05   # 5% decline; catches disease/disaster hits each year
 
 # Ruin recording — only settlements large enough to leave a historical trace become ruins
-ruin_min_pop_threshold      = 0     # all settlements start at 500 pop; checking pop at death incorrectly skips starved-out settlements (was 75)
 # Ruin decay — very old ruins weather away over time
 ruin_decay_start_years      = 300   # ruins older than this are eligible for decay
 ruin_decay_chance_per_year  = 0.02  # 2% annual chance of removal once eligible

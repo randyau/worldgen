@@ -20,12 +20,6 @@ public sealed class TimelineBar : IDisposable
     private int _scrubYear = -1;
     private List<int> _headlineYears = new();
 
-    /// <summary>Current scrub year, or -1 if not scrubbing.</summary>
-    public int ScrubYear => _scrubYear;
-
-    /// <summary>True while the player is actively scrubbing.</summary>
-    public bool IsScrubbing => _scrubYear >= 0;
-
     /// <summary>
     /// Myra Label shown above the scrub handle. Add to the root overlay panel in Game1.
     /// Positioned via Left/Top in screen coordinates each Update call.

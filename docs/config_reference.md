@@ -54,9 +54,6 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 | Key | Value | C# Property | Description |
 |-----|-------|-------------|-------------|
 | `default_tile_size_km` | `10` | `SimConfig.WorldGen.DefaultTileSizeKm` | Real-world km per world-scale tile |
-| `default_width_km` | `4000` | `SimConfig.WorldGen.DefaultWidthKm` | Default world width (Europe-scale) |
-| `default_height_km` | `3000` | `SimConfig.WorldGen.DefaultHeightKm` | Default world height (Europe-scale) |
-| `chunk_size` | `16` | `SimConfig.WorldGen.ChunkSize` | Tile grid chunk dimensions (16×16 tiles per chunk) |
 | `magic_intensity_scale` | `1.0` | `SimConfig.WorldGen.MagicIntensityScale` | Multiplier on magic intensity peaks (V2 stub) |
 | `fertility_micro_variance` | `20` | `SimConfig.WorldGen.FertilityMicroVariance` | ±range of high-freq noise applied to tile fertility at world gen; |
 | `fertility_micro_frequency` | `0.07` | `SimConfig.WorldGen.FertilityMicroFrequency` | FastNoiseLite frequency for the fertility micro-variation noise |
@@ -67,7 +64,6 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 | Key | Value | C# Property | Description |
 |-----|-------|-------------|-------------|
 | `noise_scale` | `0.3` | `SimConfig.WorldGen.Elevation.NoiseScale` | How much noise varies elevation around tectonic baseline |
-| `mountain_threshold` | `0.7` | `SimConfig.WorldGen.Elevation.MountainThreshold` | Elevation above which terrain is classified as mountain |
 | `tectonic_intensity` | `0.8` | `SimConfig.WorldGen.Elevation.TectonicIntensity` | How dramatic plate collision effects are (0=gentle, 1=extreme) |
 | `smoothing_passes` | `3` | `SimConfig.WorldGen.Elevation.SmoothingPasses` | Box-blur passes on elevation after normalization. |
 | `continental_fault_weight` | `0.6` | `SimConfig.WorldGen.Elevation.ContinentalFaultWeight` | continental fault line → mountain ridge |
@@ -93,7 +89,6 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 |-----|-------|-------------|-------------|
 | `iron_density` | `0.08` | `SimConfig.WorldGen.Resources.IronDensity` | Fraction of mountain/hill tiles with iron deposits |
 | `copper_density` | `0.04` | `SimConfig.WorldGen.Resources.CopperDensity` | Fraction of volcanic-adjacent tiles with copper |
-| `tin_density` | `0.015` | `SimConfig.WorldGen.Resources.TinDensity` | Fraction of eligible tiles with tin (rare by design) |
 | `precious_metal_density` | `0.005` | `SimConfig.WorldGen.Resources.PreciousMetalDensity` | Fraction of volcanic tiles with precious metals |
 | `rare_resource_density` | `0.003` | `SimConfig.WorldGen.Resources.RareResourceDensity` | Fraction of tiles with rare/magical resources |
 | `stone_on_fault_threshold` | `0.35` | `SimConfig.WorldGen.Resources.StoneOnFaultThreshold` | continental fault, after Iron/Copper rolls |
@@ -204,7 +199,6 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 | `monsoon_moisture_threshold` | `160` | `SimConfig.Climate.MonsoonMoistureThreshold` | Byte moisture above which tile is monsoon zone |
 | `storm_corridor_normalized_lat` | `0.35` | `SimConfig.Climate.StormCorridorNormalizedLat` | Fractional latitude of storm corridor center (0=S, 1=N) |
 | `storm_corridor_half_width` | `0.08` | `SimConfig.Climate.StormCorridorHalfWidth` | Fraction of world height defining storm corridor band |
-| `storm_corridor_moisture_bonus_genesis` | `0.3` | `SimConfig.Climate.StormCorridorMoistureBonusGenesis` | Moisture bonus multiplier during storm season |
 | `annual_temp_drift_rate` | `0.05` | `SimConfig.Climate.AnnualTempDriftRate` | degrees per year; 0 = stable climate |
 | `max_warming_anomaly` | `5.0` | `SimConfig.Climate.MaxWarmingAnomaly` | max GlobalTemperatureAnomaly (positive) |
 | `max_cooling_anomaly` | `3.0` | `SimConfig.Climate.MaxCoolingAnomaly` | max GlobalTemperatureAnomaly magnitude (negative) |
@@ -306,15 +300,10 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 | `shelter_comfort_temp_high` | `180` | `SimConfig.Character.ShelterComfortTempHigh` | byte; tile BaseTemperature above this → heat shelter pressure |
 | `shelter_temperature_scale` | `0.8` | `SimConfig.Character.ShelterTemperatureScale` | max additional decay multiplier at temp extremes (0→low or 255→high) |
 | `expansion_home_penalty` | `120` | `SimConfig.Character.ExpansionHomePenalty` | tile score penalty applied to own-civ settlement tiles when character has Expansion goal (pushes them to leave) |
-| `expansion_empty_tile_bonus` | `80` | `SimConfig.Character.ExpansionEmptyTileBonus` | tile score bonus for tiles outside every settlement's hinterland when Expansion goal is active |
-| `expansion_compactness_radius` | `8` | `SimConfig.Character.ExpansionCompactnessRadius` | max tile distance from a same-civ settlement that earns the compactness bonus |
-| `expansion_compactness_bonus` | `60` | `SimConfig.Character.ExpansionCompactnessBonus` | bonus added when an unclaimed tile is near an existing same-civ settlement (encourages blob growth) |
 | `max_settlements_per_civ` | `15` | `SimConfig.Character.MaxSettlementsPerCiv` | generous backstop; splinter mechanic (S2) is the real soft cap at ~3–7 cities |
 | `colony_min_distance` | `10` | `SimConfig.Character.ColonyMinDistance` | tiles from nearest same-civ settlement for a tile to be "frontier" |
 | `global_settlement_min_dist` | `3` | `SimConfig.Character.GlobalSettlementMinDist` | minimum tiles from ANY existing settlement (any civ) — prevents clustering |
 | `colony_frontier_bonus` | `120` | `SimConfig.Character.ColonyFrontierBonus` | tile score bonus for candidate tiles in frontier territory |
-| `colonize_ambition_threshold` | `0.5` | `SimConfig.Character.ColonizeAmbitionThreshold` | min Ambition to form a Colonize goal (was 0.72 — too restrictive; S1 2026-07-18) |
-| `max_colonies_per_civ` | `5` | `SimConfig.Character.MaxColoniesPerCiv` | hard cap on live colonies (was 3; S1 growth overhaul 2026-07-18) |
 | `founding_deposit_weight` | `6` | `SimConfig.Character.FoundingDepositWeight` | founding-site score weight for resource deposit value (0-1 normalized, capped 2.0 before scaling) |
 | `founding_route_weight` | `4` | `SimConfig.Character.FoundingRouteWeight` | founding-site score weight for trade-route positioning (0-1 normalized) |
 | `max_cities_per_civ` | `15` | `SimConfig.Character.MaxCitiesPerCiv` | total city cap per civ (was 8; soft backstop, splinter is real limiter; S1 2026-07-18) |
@@ -348,22 +337,15 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 | `softmax_temp_max` | `2.0` | `SimConfig.Character.SoftmaxTempMax` |  |
 | `perception_radius` | `3` | `SimConfig.Character.PerceptionRadius` |  |
 | `health_per_season_heal` | `5` | `SimConfig.Character.HealthPerSeasonHeal` |  |
-| `combat_damage_base` | `20` | `SimConfig.Character.CombatDamageBase` |  |
 | `min_fertility_to_settle` | `5` | `SimConfig.Character.MinFertilityToSettle` | floor for founding — desert/tundra allowed; food model constrains pop there naturally |
 | `min_base_moisture_to_settle` | `5` | `SimConfig.Character.MinBaseMoistureToSettle` | effectively zero — hardcoded land moisture floor is 10 so all land passes; moisture no longer gates founding |
-| `deposit_settle_threshold` | `0.5` | `SimConfig.Character.DepositSettleThreshold` | min deposit value to settle despite low fertility |
-| `deposit_score_multiplier` | `0.5` | `SimConfig.Character.DepositScoreMultiplier` | how much deposit value boosts establish score |
-| `route_score_multiplier` | `0.3` | `SimConfig.Character.RouteScoreMultiplier` | how much route-position bonus boosts establish score |
 | `ruin_cooldown_years` | `10` | `SimConfig.Character.RuinCooldownYears` | hard block: cannot settle a ruined tile for this many years (deposit override disabled) |
 | `ruin_founding_penalty` | `0.4` | `SimConfig.Character.RuinFoundingPenalty` | score penalty after cooldown expires (0–1); high deposits or fertility can still overcome it |
 | `ruin_decay_half_life_years` | `50` | `SimConfig.Character.RuinDecayHalfLifeYears` | years for the penalty to halve (exponential decay) |
 | `alliance_max_base` | `2` | `SimConfig.Character.AllianceMaxBase` | minimum alliance slots per character |
 | `alliance_max_per_sociability` | `3` | `SimConfig.Character.AllianceMaxPerSociability` | +floor(Sociability × this) extra slots; Soc=1.0 → 5 slots total |
 | `alliance_trust_floor` | `0.1` | `SimConfig.Character.AllianceTrustFloor` | trust below this dissolves the alliance on annual check |
-| `alliance_war_trust_drain` | `0.4` | `SimConfig.Character.AllianceWarTrustDrain` | trust drained from aggressor to target's allies on war declaration |
 | `enemy_of_ally_trust_drain` | `0.15` | `SimConfig.Character.EnemyOfAllyTrustDrain` | trust drain on C when A allies B who is already allied with C's rival |
-| `ally_protect_goal_intensity` | `0.6` | `SimConfig.Character.AllyProtectGoalIntensity` | priority of the Protect goal seeded on allies when their ally is attacked |
-| `ally_disaster_aid_intensity` | `0.3` | `SimConfig.Character.AllyDisasterAidIntensity` | (reserved for future goal seeding; merchant routing handles aid currently) |
 | `rivalry_max_base` | `1` | `SimConfig.Character.RivalryMaxBase` | War lifecycle keys moved to [war] section (D5 consolidation — see below) Rivalry cap scales with Aggression: max = floor(base + Aggression × per_aggression) Aggression=0 → 1 rival max; Aggression=1.0 → 4 rivals max |
 | `rivalry_max_per_aggression` | `3` | `SimConfig.Character.RivalryMaxPerAggression` |  |
 | `rivalry_trust_threshold` | `-0.4` | `SimConfig.Character.RivalryTrustThreshold` | trust must fall below this before DeclareRivalry is available; prevents one-encounter rivals |
@@ -558,7 +540,6 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 | `crystal_pop_merchant` | `1000` | `SimConfig.Settlement.CrystalPopMerchant` |  |
 | `growth_event_threshold_pct` | `0.05` | `SimConfig.Settlement.GrowthEventThresholdPct` | 5% growth vs start-of-tick pop; fires on annual tick only |
 | `shrink_event_threshold_pct` | `0.05` | `SimConfig.Settlement.ShrinkEventThresholdPct` | 5% decline; catches disease/disaster hits each year |
-| `ruin_min_pop_threshold` | `0` | `SimConfig.Settlement.RuinMinPopThreshold` | all settlements start at 500 pop; checking pop at death incorrectly skips starved-out settlements (was 75) |
 | `ruin_decay_start_years` | `300` | `SimConfig.Settlement.RuinDecayStartYears` | ruins older than this are eligible for decay |
 | `ruin_decay_chance_per_year` | `0.02` | `SimConfig.Settlement.RuinDecayChancePerYear` | 2% annual chance of removal once eligible |
 

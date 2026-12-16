@@ -19,9 +19,6 @@ public enum PanelPlacementKind { PinnedDefault, Contextual, Summoned }
 /// <summary>A panel's placement; <paramref name="For"/> is required (and only meaningful) for <see cref="PanelPlacementKind.Contextual"/>.</summary>
 public readonly record struct PanelPlacement(PanelPlacementKind Kind, SelectionKind? For = null);
 
-/// <summary>Data for a standard empty-state render (see <see cref="Kit.EmptyState"/>, which takes this as a spec).</summary>
-public readonly record struct EmptyStateSpec(EmptyStateKind Kind, string Message, string? Hint = null);
-
 /// <summary>
 /// The Layer 3 panel contract (framework §6). A panel builds its content once, is bound a fresh
 /// <see cref="PanelContext"/> each frame it's visible, and refreshes only then — never touching

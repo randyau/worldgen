@@ -14,7 +14,6 @@ public class ClimateConfig
     public byte MonsoonMoistureThreshold { get; set; } = 160;
     public float StormCorridorNormalizedLat { get; set; } = 0.35f;
     public float StormCorridorHalfWidth { get; set; } = 0.08f;
-    public float StormCorridorMoistureBonusGenesis { get; set; } = 0.3f;
 
     // Phase 5 — climate drift (annual)
     public float AnnualTempDriftRate { get; set; } = 0.0f;

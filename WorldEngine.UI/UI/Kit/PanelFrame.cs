@@ -9,7 +9,6 @@ namespace WorldEngine.UI.UI.Kit;
 public sealed class PanelFrameOptions
 {
     public Action? OnClose { get; init; }
-    public Action? OnPin { get; init; }
 }
 
 // MAP: Layer 2 — titled/bordered/padded panel shell; the PanelChrome.Wrap successor.
@@ -25,12 +24,6 @@ public static class PanelFrame
         var titleRow = new HorizontalStackPanel { Spacing = UiTheme.Space.Sm };
         titleRow.Widgets.Add(new Label { Text = title, TextColor = UiTheme.TextHeader });
 
-        if (opts?.OnPin is { } onPin)
-        {
-            var pinBtn = new TextButton { Text = "[Pin]", HorizontalAlignment = HorizontalAlignment.Right };
-            pinBtn.Click += (_, _) => onPin();
-            titleRow.Widgets.Add(pinBtn);
-        }
         if (opts?.OnClose is { } onClose)
         {
             var closeBtn = new TextButton { Text = "[Close]", HorizontalAlignment = HorizontalAlignment.Right };
