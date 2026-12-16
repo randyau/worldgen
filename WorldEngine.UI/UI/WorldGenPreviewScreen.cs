@@ -29,6 +29,11 @@ public sealed class WorldGenPreviewScreen : IDisposable
     private readonly Panel _genPanel;
     private readonly Label _genStatusLabel;
     private readonly HorizontalProgressBar _genProgressBar;
+    private readonly Label _genTitleLabel;
+    private readonly WeButton _newWorldButton;
+
+    /// <summary>Raised when the player asks for a fresh world after a failure.</summary>
+    public event Action? NewWorldRequested;
 
     // Preview state (shown once the initial run has produced every layer)
     private readonly Panel _previewPanel;
@@ -71,9 +76,12 @@ public sealed class WorldGenPreviewScreen : IDisposable
             VerticalAlignment   = VerticalAlignment.Center,
             Spacing = 10
         };
-        genStack.Widgets.Add(new Label { Text = "Generating World...", TextColor = UiTheme.HeaderText });
+        _genTitleLabel = new Label { Text = "Generating World...", TextColor = UiTheme.HeaderText };
+        _newWorldButton = new WeButton("Start a new world", () => NewWorldRequested?.Invoke()) { Visible = false };
+        genStack.Widgets.Add(_genTitleLabel);
         genStack.Widgets.Add(_genProgressBar);
         genStack.Widgets.Add(_genStatusLabel);
+        genStack.Widgets.Add(_newWorldButton.Root);
         _genPanel = new Panel();
         _genPanel.Widgets.Add(genStack);
 
@@ -176,7 +184,24 @@ public sealed class WorldGenPreviewScreen : IDisposable
         Root.Visible = true;
         _genPanel.Visible = true;
         _previewPanel.Visible = false;
+        ShowProgress(true);
+        _genTitleLabel.Text = "Please wait";
         _genStatusLabel.Text = text;
+    }
+
+    /// <summary>Replaces the progress view with a failure message and a way forward.</summary>
+    public void ShowError(string title, string detail)
+    {
+        ShowMessage(detail);
+        ShowProgress(false);
+        _genTitleLabel.Text = title;
+        _busy = false;
+    }
+
+    private void ShowProgress(bool inProgress)
+    {
+        _genProgressBar.Visible = inProgress;
+        _newWorldButton.Visible = !inProgress;
     }
 
     /// <summary>Starts a fresh full pipeline run for a new world and shows the progress panel.</summary>
@@ -204,6 +229,8 @@ public sealed class WorldGenPreviewScreen : IDisposable
         Root.Visible = true;
         _genPanel.Visible = true;
         _previewPanel.Visible = false;
+        ShowProgress(true);
+        _genTitleLabel.Text = "Generating World...";
         _genStatusLabel.Text = "Initializing...";
         _genProgressBar.Value = 0f;
 
@@ -221,6 +248,21 @@ public sealed class WorldGenPreviewScreen : IDisposable
     /// </summary>
     public WorldState? Update()
     {
+        if (_genTask is { IsFaulted: true })
+        {
+            var error = _genTask.Exception!.GetBaseException();
+            _genTask = null;
+            ShowError("World generation failed", error.Message);
+        }
+
+        if (_rerunTask is { IsFaulted: true })
+        {
+            _rerunStatusLabel.Text = $"Regeneration failed: {_rerunTask.Exception!.GetBaseException().Message}";
+            _rerunTask = null;
+            _busy = false;
+            _rerunButton.Enabled = true;
+        }
+
         if (_genTask is { IsCompletedSuccessfully: true })
         {
             _ctx = _genTask.Result;

@@ -112,7 +112,9 @@ public sealed class Game1 : Game
 
     // Phase 3.6 — save / resume
     private const string SaveDir = "worldsave";
-    private Label? _savingLabel;          // "Saving..." overlay
+    private Label? _savingLabel;          // "Saving..." and save-result overlay
+    private int _announcedSaves;          // saves whose result has been shown
+    private double _saveStatusSecondsLeft;
     private bool _resumePromptShown;      // true once we've checked for a save on startup
     private Task<WorldState>? _loadTask;  // background load task for resume
 
@@ -146,6 +148,7 @@ public sealed class Game1 : Game
 
         _genScreen    = new WorldGenPreviewScreen();
         _genScreen.Initialize(GraphicsDevice);
+        _genScreen.NewWorldRequested += StartNewWorldGen;
         _localViewScreen = new LocalViewScreen();
         _localViewScreen.Initialize(GraphicsDevice);
         _localViewScreen.OnClose = CloseLocalView;
@@ -368,6 +371,14 @@ public sealed class Game1 : Game
         // Resume path: load task completed
         if (!_simStarted && _loadTask?.IsCompletedSuccessfully == true)
             StartSimFromLoad(_loadTask.Result);
+        else if (_loadTask?.IsFaulted == true)
+        {
+            var error = _loadTask.Exception!.GetBaseException();
+            _loadTask = null;
+            _genScreen?.ShowError("The save could not be loaded", error.Message);
+        }
+
+        UpdateSaveStatus(gameTime);
 
         // Gen path: preview screen owns pipeline progress, thumbnails and "rerun from layer";
         // Update() returns a WorldState the one frame the player clicks Commit.
@@ -427,10 +438,6 @@ public sealed class Game1 : Game
                     _workspace.Bind(new PanelContext(snapshot, _selectionBus, _presenter, _commandGateway));
                     _workspace.RefreshVisible();
                 }
-
-                // Phase 3.6: show/hide saving overlay
-                if (_savingLabel is not null)
-                    _savingLabel.Visible = snapshot.IsSaving;
 
                 _spotlightCharacterId = snapshot.SpotlightCharacterId;
 
@@ -535,6 +542,8 @@ public sealed class Game1 : Game
         }
 
         var snapshotBuilder = new SnapshotBuilder();
+        _announcedSaves = 0;
+        _saveStatusSecondsLeft = 0;
 
         _simLoop = new SimLoop(world, _commandQueue, _stateCache, phaseRunner, snapshotBuilder, simCfg, eventCache);
         _simLoop.Start();
@@ -917,6 +926,34 @@ public sealed class Game1 : Game
         content.Widgets.Add(row);
 
         _modalHost.Show(content);
+    }
+
+    /// <summary>Shows "Saving...", then the outcome for a few seconds.</summary>
+    private void UpdateSaveStatus(GameTime gameTime)
+    {
+        if (_savingLabel is null) return;
+        var snapshot = _simStarted ? _stateCache.Read() : null;
+
+        if (snapshot is not null && snapshot.SavesCompleted > _announcedSaves)
+        {
+            _announcedSaves = snapshot.SavesCompleted;
+            bool failed = snapshot.SaveError is not null;
+            _savingLabel.Text      = failed ? $"Save failed: {snapshot.SaveError}" : "World saved";
+            _savingLabel.TextColor = failed ? UiTheme.StateNegative : Color.Yellow;
+            _saveStatusSecondsLeft = failed ? 10 : 3;
+        }
+        else if (snapshot?.IsSaving == true)
+        {
+            _savingLabel.Text      = "Saving...";
+            _savingLabel.TextColor = Color.Yellow;
+            _saveStatusSecondsLeft = 0;
+        }
+        else if (_saveStatusSecondsLeft > 0)
+        {
+            _saveStatusSecondsLeft -= gameTime.ElapsedGameTime.TotalSeconds;
+        }
+
+        _savingLabel.Visible = snapshot?.IsSaving == true || _saveStatusSecondsLeft > 0;
     }
 
     private void ShowCauseChainDialog(long effectEventId)

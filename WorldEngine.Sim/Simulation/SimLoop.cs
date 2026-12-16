@@ -24,6 +24,9 @@ public sealed class SimLoop
     private Thread? _thread;
     private volatile bool _running;
     private Task? _saveTask;
+    private volatile int _savesCompleted;
+    private volatile string? _saveError;
+    private int _committedSaves;
 
     public Exception? LastException { get; private set; }
 
@@ -109,7 +112,8 @@ public sealed class SimLoop
                 // 2. Paused idle — still rebuild snapshot when commands changed state
                 if (_paused && !_stepOneTick)
                 {
-                    if (cmdCount > 0) CommitSnapshot();
+                    // A save finishing in the background also changes what the UI should show.
+                    if (cmdCount > 0 || _savesCompleted != _committedSaves) CommitSnapshot();
                     Thread.Sleep(16);
                     continue;
                 }
@@ -152,12 +156,13 @@ public sealed class SimLoop
 
     private void CommitSnapshot()
     {
+        _committedSaves = _savesCompleted;
         var recentEvents = _eventCache.GetRecent(_world.SimConfig.Events.RecentEventCacheSize);
         var snapshot = _snapshotBuilder.Build(
             _world, _overlay,
             _currentSpeed, _paused,
             ticksPerSecond: (long)TicksPerSecond(),
-            recentEvents: recentEvents);
+            recentEvents: recentEvents) with { SavesCompleted = _committedSaves, SaveError = _saveError };
         _stateCache.Commit(snapshot);
     }
 
@@ -254,32 +259,41 @@ public sealed class SimLoop
         try { dto = WorldStateMapper.ToDto(_world); }
         catch (Exception ex)
         {
-            _world.IsSaving = false;
             var logPath = Path.Combine(AppContext.BaseDirectory, "save_error.log");
             try { File.AppendAllText(logPath, $"\n{DateTime.Now:u} [Save] DTO error: {ex}\n"); } catch { }
+            FinishSave(ex.Message);
             return;
         }
 
         _saveTask = Task.Run(() =>
         {
+            string? error = null;
             try
             {
                 var meta = new MetaDto(WorldStateSaver.FormatVersion, _world.Config.Seed,
                     _world.Config.WidthKm, _world.Config.HeightKm, _world.Config.TileWidthKm,
                     saveYear, saveTick);
                 WorldStateSaver.Write(meta, dto, saveDir);
+                _world.LastSaveTick = saveTick;
             }
             catch (Exception ex)
             {
+                error = ex.Message;
                 var logPath = Path.Combine(AppContext.BaseDirectory, "save_error.log");
                 try { File.AppendAllText(logPath, $"\n{DateTime.Now:u} [Save] Write error: {ex}\n"); } catch { }
             }
             finally
             {
-                _world.LastSaveTick = saveTick;
-                _world.IsSaving = false;
+                FinishSave(error);
             }
         });
+    }
+
+    private void FinishSave(string? error)
+    {
+        _saveError = error;
+        _world.IsSaving = false;
+        _savesCompleted++;
     }
 
     private void AdvanceTime()
