@@ -684,7 +684,7 @@ public sealed class Game1 : Game
         // World
         cmds.Register(new UiCommand("world.pause", "Pause / resume", "World", () => _commandQueue.Enqueue(new SetSimSpeed(
             _lastSnapshot?.IsPaused == true ? SimSpeed.Normal : SimSpeed.Paused)), Keys.Space));
-        cmds.Register(new UiCommand("world.newworld",   "New world",      "World", ResetToNewWorld, Keys.N));
+        cmds.Register(new UiCommand("world.newworld",   "New world",      "World", ConfirmNewWorld, Keys.N));
         cmds.Register(new UiCommand("world.save",       "Save world",     "World", () => _commandQueue.Enqueue(new SaveWorld(SaveDir)), Keys.S, DefaultCtrl: true));
         cmds.Register(new UiCommand("select.clear",     "Deselect tile",  "World", () => _commandQueue.Enqueue(new SetInspectedTile(null)), Keys.Escape));
 
@@ -822,6 +822,7 @@ public sealed class Game1 : Game
                 bool overGui = _desktop?.IsMouseOverGUI == true;
                 if (routed is null && !overGui)
                 {
+                    if (_desktop is not null) _desktop.FocusedKeyboardWidget = null;
                     var coord = _camera.ScreenToTile(new Vector2(mouse.X, mouse.Y));
                     // Discard clicks that land outside the valid tile grid (zoomed-out empty space)
                     if (coord.X < 0 || coord.X >= snapshot.WorldTileWidth
@@ -856,7 +857,7 @@ public sealed class Game1 : Game
         // visible UI controls added in later stories share one code path.
         // DECISION: T is Territory overlay (M3 Phase 3.4). Temperature moved off keyboard.
         if (!capturedForRebind)
-            _keybinds?.Process(kb, _prevKb);
+            ProcessKeyboardShortcuts(kb);
 
         // Timeline scrubber
         if (_timeline is not null && _layoutHost is not null)
@@ -864,6 +865,52 @@ public sealed class Game1 : Game
             var timelineRect = _layoutHost.Slot(RegionSlot.Timeline).Bounds;
             _timeline.Update(snapshot.CurrentYear, mouse, _prevMouse, timelineRect);
         }
+    }
+
+    /// <summary>
+    /// Shortcuts are single unmodified letters, so they must stay silent while the player is typing
+    /// in a text box or answering a dialog.
+    /// </summary>
+    private void ProcessKeyboardShortcuts(KeyboardState kb)
+    {
+        bool escapePressed = kb.IsKeyDown(Keys.Escape) && !_prevKb.IsKeyDown(Keys.Escape);
+
+        if (_modalHost?.IsOpen == true)
+        {
+            if (escapePressed) _modalHost.Close();
+            return;
+        }
+        if (_desktop?.HasModalWidget == true) return;
+
+        if (_desktop?.FocusedKeyboardWidget is TextBox)
+        {
+            if (escapePressed) _desktop.FocusedKeyboardWidget = null;
+            return;
+        }
+
+        _keybinds?.Process(kb, _prevKb);
+    }
+
+    /// <summary>Asks before abandoning the running world.</summary>
+    private void ConfirmNewWorld()
+    {
+        if (_modalHost is null) return;
+
+        var content = new VerticalStackPanel { Spacing = 8, Width = 460 };
+        content.Widgets.Add(new Label { Text = "Start a new world?", TextColor = UiTheme.HeaderText });
+        content.Widgets.Add(new Label { Text = "Anything since your last save will be lost.", TextColor = UiTheme.BodyText });
+        content.Widgets.Add(new Label { Text = "The save is kept until you start the new world.", TextColor = UiTheme.BodyText });
+
+        var row = new HorizontalStackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
+        row.Widgets.Add(new WeButton("Start new world", () =>
+        {
+            _modalHost.Close();
+            ResetToNewWorld();
+        }, WeButtonVariant.Danger).Root);
+        row.Widgets.Add(new WeButton("Cancel", _modalHost.Close, WeButtonVariant.Ghost).Root);
+        content.Widgets.Add(row);
+
+        _modalHost.Show(content);
     }
 
     private void ShowCauseChainDialog(long effectEventId)
