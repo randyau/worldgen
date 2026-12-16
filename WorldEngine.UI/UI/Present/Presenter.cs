@@ -25,6 +25,12 @@ public sealed class Presenter
         return tens[n / 10] + ones[n % 10];
     }
 
+    // ── Enum names ───────────────────────────────────────────────────────────
+
+    /// <summary>A PascalCase identifier as words: "RaiseMorale" becomes "Raise morale".</summary>
+    public static string Words(string identifier) => string.Concat(identifier.Select((ch, i) =>
+        char.IsUpper(ch) && i > 0 ? " " + char.ToLowerInvariant(ch) : ch.ToString()));
+
     // ── Ages ─────────────────────────────────────────────────────────────────
 
     /// <summary>Sim ticks in one year; set from config when a world starts.</summary>

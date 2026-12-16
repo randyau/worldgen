@@ -41,8 +41,8 @@ public static class FirstRunOverlay
         content.Widgets.Add(new Label { Text = "Welcome to World Engine", TextColor = UiTheme.BodyText });
         content.Widgets.Add(new Label { Text = " ", Height = 4 });
 
-        AddTip("▶", "Time Controls (top bar) — pause, play, or fast-forward history.");
-        AddTip("■", "Overlays (top bar, left) — switch map layers: elevation, climate, territory…");
+        AddTip("▶", "Time Controls (top bar) — pause, play, or fast-forward history. Space pauses.");
+        AddTip("■", "Map (top bar) — switch layers: elevation, climate, territory… Right-drag pans, scroll zooms.");
         AddTip(">>", "Event Log (right sidebar) — recent events; use the Filters to narrow results.");
         AddTip("->", "Click any event's -> button to trace its causal chain.");
         AddTip("?", "Press ? at any time to see all keybindings.");

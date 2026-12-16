@@ -12,20 +12,20 @@ public sealed class TimeControlsPanel
 {
     public readonly HorizontalStackPanel Root;
     private readonly Label _timeLabel;
-    private readonly Label _statsLabel;
     private readonly WeButton _stepBtn;
+    private readonly Dictionary<SimSpeed, WeButton> _speedButtons = new();
 
     public TimeControlsPanel(CommandQueue queue)
     {
         _timeLabel  = new Label { Text = "Year 1 — Spring" };
-        _statsLabel = new Label { Text = "TPS: --  FPS: --" };
-        _stepBtn    = new WeButton("▶|", () => queue.Enqueue(new StepOneTick())) { Enabled = false };
+        _stepBtn    = new WeButton("Step", () => queue.Enqueue(new StepOneTick())) { Enabled = false };
+        Tooltip.Attach(_stepBtn.Root, "Advance one tick (available while paused)");
 
         var speeds = new (string label, SimSpeed speed)[]
         {
-            ("||", SimSpeed.Paused), ("▶", SimSpeed.Slow),
-            ("▶▶", SimSpeed.Normal), ("▶▶▶", SimSpeed.Fast),
-            ("▶▶▶▶", SimSpeed.Ultrafast)
+            ("Pause", SimSpeed.Paused), ("Slow", SimSpeed.Slow),
+            ("Normal", SimSpeed.Normal), ("Fast", SimSpeed.Fast),
+            ("Fastest", SimSpeed.Ultrafast)
         };
 
         Root = new HorizontalStackPanel { Spacing = UiTheme.PanelSpacing };
@@ -33,17 +33,19 @@ public sealed class TimeControlsPanel
         {
             var captured = speed;
             var btn = new WeButton(label, () => queue.Enqueue(new SetSimSpeed(captured)));
+            _speedButtons[speed] = btn;
             Root.Widgets.Add(btn.Root);
         }
         Root.Widgets.Add(_timeLabel);
         Root.Widgets.Add(_stepBtn.Root);
-        Root.Widgets.Add(_statsLabel);
     }
 
     public void Update(WorldSnapshot snapshot)
     {
         _timeLabel.Text = $"Year {snapshot.CurrentYear} — {snapshot.CurrentSeason}";
         _stepBtn.Enabled = snapshot.IsPaused;
-        _statsLabel.Text = $"TPS: {snapshot.TicksPerSecond}";
+        var active = snapshot.IsPaused ? SimSpeed.Paused : snapshot.CurrentSpeed;
+        foreach (var (speed, button) in _speedButtons)
+            button.Active = speed == active;
     }
 }

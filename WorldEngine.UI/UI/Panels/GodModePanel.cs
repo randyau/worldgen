@@ -1,4 +1,6 @@
 using Myra.Graphics2D.UI;
+using WorldEngine.Sim.Config;
+using WorldEngine.UI.UI.Present;
 using WorldEngine.Sim.Commands;
 using WorldEngine.Sim.Core;
 using WorldEngine.Sim.Entities.Artifacts;
@@ -29,7 +31,14 @@ public sealed class GodModePanel : IToggleablePanel
     public PanelPlacement Placement => new(PanelPlacementKind.Summoned);
     public bool IsVisible { get; private set; }
 
-    public GodModePanel(ModalHost modalHost) => _modalHost = modalHost;
+    private readonly AncestryRegistry _ancestries;
+    private string? _lastAction;
+
+    public GodModePanel(ModalHost modalHost, AncestryRegistry ancestries)
+    {
+        _modalHost  = modalHost;
+        _ancestries = ancestries;
+    }
 
     public Widget Build() => PanelFrame.Build(Title, _content.Root, new PanelFrameOptions { OnClose = Hide });
 
@@ -62,6 +71,11 @@ public sealed class GodModePanel : IToggleablePanel
         row2.Add(MakeButton("Nudge Character", OpenNudgeCharacterDialog, _isPaused));
         _content.Add(row2);
 
+        // Events are recorded on the next tick, so while paused the log does not show them yet.
+        if (_lastAction is not null)
+            _content.Add(new WeText($"Done: {_lastAction}. It joins the event log when time advances.",
+                color: UiTheme.ColorRole.StatePositive));
+
         _content.Add(SectionHeader.Build("How to Use"));
         _content.Add(new WeText("  Space  — pause / resume", color: UiTheme.ColorRole.TextMuted));
         _content.Add(new WeText("  Click map tile → sets target for", color: UiTheme.ColorRole.TextMuted));
@@ -79,6 +93,8 @@ public sealed class GodModePanel : IToggleablePanel
 
     private bool CheckPaused() => _isPaused;
 
+    private string? NoTile => _targetTileCoord.HasValue ? null : "Click a map tile first.";
+
     private WeVStack DialogHeader(string targetLabel, string targetDesc)
     {
         var stack = new WeVStack(UiTheme.Space.Sm);
@@ -86,10 +102,19 @@ public sealed class GodModePanel : IToggleablePanel
         return stack;
     }
 
-    private void AddConfirmCancel(WeVStack stack, Action onConfirm)
+    private void AddConfirmCancel(WeVStack stack, string? missingTarget, string action, Action onConfirm)
     {
+        if (missingTarget is not null)
+            stack.Add(new WeText(missingTarget, color: UiTheme.ColorRole.StateWarning));
+
         var btnRow = new WeHStack(UiTheme.Space.Sm);
-        var confirm = new WeButton("Confirm", () => { onConfirm(); _modalHost.Close(); });
+        var confirm = new WeButton("Confirm", () =>
+        {
+            onConfirm();
+            _lastAction = action;
+            _modalHost.Close();
+            Refresh();
+        }) { Enabled = missingTarget is null };
         var cancel  = new WeButton("Cancel", () => _modalHost.Close(), WeButtonVariant.Ghost);
         btnRow.Add(confirm);
         btnRow.Add(cancel);
@@ -104,6 +129,7 @@ public sealed class GodModePanel : IToggleablePanel
         var stack = DialogHeader("Target tile", tileDesc);
 
         var category = new WeDropdown<ArtifactCategory>();
+        category.Render(v => Presenter.Words(v.ToString()));
         category.SetItems(Enum.GetValues<ArtifactCategory>());
         category.Selected = ArtifactCategory.Weapon;
         stack.Add(category);
@@ -111,7 +137,7 @@ public sealed class GodModePanel : IToggleablePanel
         var nameField = new WeField("Name:", "Custom name (optional)");
         stack.Add(nameField);
 
-        AddConfirmCancel(stack, () =>
+        AddConfirmCancel(stack, NoTile, "artifact placed", () =>
         {
             if (_targetTileCoord.HasValue)
             {
@@ -131,11 +157,12 @@ public sealed class GodModePanel : IToggleablePanel
         var stack = DialogHeader("Target tile", tileDesc);
 
         var disasterType = new WeDropdown<DisasterType>();
+        disasterType.Render(v => Presenter.Words(v.ToString()));
         disasterType.SetItems(Enum.GetValues<DisasterType>());
         disasterType.Selected = DisasterType.Wildfire;
         stack.Add(disasterType);
 
-        AddConfirmCancel(stack, () =>
+        AddConfirmCancel(stack, NoTile, "disaster triggered", () =>
         {
             if (_targetTileCoord.HasValue)
                 _ctx.Commands.Enqueue(new AuthorTriggerDisaster(_targetTileCoord.Value, disasterType.Selected));
@@ -151,16 +178,18 @@ public sealed class GodModePanel : IToggleablePanel
         string tileDesc = _targetTileCoord.HasValue ? $"({_targetTileCoord.Value.X}, {_targetTileCoord.Value.Y})" : "(no tile selected)";
         var stack = DialogHeader("Target tile", tileDesc);
 
-        var ancestryField = new WeField("Ancestry ID:", "ancestry id or blank");
-        stack.Add(ancestryField);
+        const string any = "Ancestry: based on the land";
+        var ancestry = new WeDropdown<string>();
+        ancestry.Render(id => _ancestries.Get(id)?.DisplayName ?? id);
+        ancestry.SetItems(_ancestries.All.Select(a => a.Id).Order().Prepend(any));
+        ancestry.Selected = any;
+        stack.Add(ancestry);
 
-        AddConfirmCancel(stack, () =>
+        AddConfirmCancel(stack, NoTile, "character spawned", () =>
         {
             if (_targetTileCoord.HasValue)
-            {
-                string? ancestry = string.IsNullOrWhiteSpace(ancestryField.Value) ? null : ancestryField.Value.Trim();
-                _ctx.Commands.Enqueue(new AuthorSpawnCharacter(_targetTileCoord.Value, ancestry));
-            }
+                _ctx.Commands.Enqueue(new AuthorSpawnCharacter(
+                    _targetTileCoord.Value, ancestry.Selected == any ? null : ancestry.Selected));
         });
 
         _modalHost.Show(stack.Root);
@@ -174,11 +203,13 @@ public sealed class GodModePanel : IToggleablePanel
         var stack = DialogHeader("Target", charDesc);
 
         var nudge = new WeDropdown<CharacterNudge>();
+        nudge.Render(v => Presenter.Words(v.ToString()));
         nudge.SetItems(Enum.GetValues<CharacterNudge>());
         nudge.Selected = CharacterNudge.RaiseMorale;
         stack.Add(nudge);
 
-        AddConfirmCancel(stack, () =>
+        AddConfirmCancel(stack,
+            _targetCharacterId.HasValue ? null : "Watch a character first (press W).", "character nudged", () =>
         {
             if (_targetCharacterId.HasValue)
                 _ctx.Commands.Enqueue(new AuthorNudgeCharacter(_targetCharacterId.Value, nudge.Selected));

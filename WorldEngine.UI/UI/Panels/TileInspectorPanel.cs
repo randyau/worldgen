@@ -88,7 +88,7 @@ public sealed class TileInspectorPanel : IWorkspacePanel
             grid.Add("Health", $"{settlement.Health}/100 ({present.Health(settlement.Health)})", healthColor);
             grid.Add("Founded", $"Year {settlement.FoundedYear}");
             if (settlement.ConqueredYear > 0)
-                grid.Add("Conquered", $"Year {settlement.ConqueredYear} (from civ {settlement.ConqueredFromCivId})");
+                grid.Add("Conquered", $"Year {settlement.ConqueredYear} (taken from another civilization)");
             _content.Add(grid);
 
             if (settlement.ResourceLedger is { Count: > 0 } ledger)
@@ -107,7 +107,7 @@ public sealed class TileInspectorPanel : IWorkspacePanel
 
         _content.Add(SectionHeader.Build($"Tile ({data.Coord.X}, {data.Coord.Y})"));
         var tileGrid = new KeyValueGrid();
-        tileGrid.Add("Biome", ((BiomeType)tile.BiomeType).ToString());
+        tileGrid.Add("Biome", Presenter.Words(((BiomeType)tile.BiomeType).ToString()));
         tileGrid.Add("Elevation", $"{tile.Elevation} ({present.Elevation(tile.Elevation)})");
         tileGrid.Add("Base Temp", $"{present.TempC(tile.BaseTemperature):F1}°C ({present.TempF(tile.BaseTemperature):F0}°F)");
         tileGrid.Add("Moisture", $"{tile.CurrentMoisture} ({present.Moisture(tile.CurrentMoisture)})");
@@ -129,7 +129,7 @@ public sealed class TileInspectorPanel : IWorkspacePanel
         if (data.Deposits.Count == 0)
             _content.Add(EmptyState.Build(EmptyStateKind.PreSim, "(none)"));
         else foreach (var d in data.Deposits)
-            _content.Add(new WeText($"{d.DepositType} (Q:{d.Quality} D:{d.Depth})"));
+            _content.Add(new WeText($"{Presenter.Words(d.DepositType)} (quality {d.Quality}, depth {d.Depth})"));
 
         _content.Add(SectionHeader.Build("Disasters"));
         var disasters = data.Disasters.ToList(); // snapshot; sim thread may mutate the source
@@ -137,7 +137,7 @@ public sealed class TileInspectorPanel : IWorkspacePanel
             _content.Add(EmptyState.Build(EmptyStateKind.PreSim, "(none)"));
         else foreach (var d in disasters)
             _content.Add(new WeText($"{present.DisasterName(d.Type)} {d.Intensity:F2} [{(d.TicksRemaining < 0 ? "∞" : d.TicksRemaining.ToString())} ticks]", color: UiTheme.ColorRole.StateWarning));
-        _content.Add(StatRow.Build("In drought", data.IsInActiveDrought.ToString()));
+        _content.Add(StatRow.Build("In drought", data.IsInActiveDrought ? "Yes" : "No"));
 
         // ── Territory ──────────────────────────────────────────────────────
         if (data.TerritoryOwnerName is not null)
@@ -224,7 +224,7 @@ public sealed class TileInspectorPanel : IWorkspacePanel
         {
             var row = new WeHStack(UiTheme.Space.Xs);
             long capturedId = c.Id.Value;
-            row.Add(EntityLink.Build(new EntityRef(SelectionKind.Character, capturedId, default), $"{c.Name} [Tier2]", _ctx.Selection));
+            row.Add(EntityLink.Build(new EntityRef(SelectionKind.Character, capturedId, default), $"{c.Name} (townsfolk)", _ctx.Selection));
             var watchBtn = new WeButton("[Watch]", () => OnWatch?.Invoke(capturedId))
                 { Padding = new Myra.Graphics2D.Thickness(2) };
             row.Add(watchBtn);

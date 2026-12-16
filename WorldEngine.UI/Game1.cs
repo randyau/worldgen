@@ -112,6 +112,7 @@ public sealed class Game1 : Game
 
     // Phase 3.6 — save / resume
     private const string SaveDir = "worldsave";
+    private SimSpeed _resumeSpeed = SimSpeed.Normal;   // speed to return to on unpause
     private Label? _savingLabel;          // "Saving..." and save-result overlay
     private int _announcedSaves;          // saves whose result has been shown
     private double _saveStatusSecondsLeft;
@@ -169,7 +170,8 @@ public sealed class Game1 : Game
         _presenter       = new Presenter();
         _commandGateway  = new CommandGateway(_commandQueue);
         _selectionBus    = new SelectionBus();
-        _panelMenuBar    = new PanelMenuBar(_workspace, _commandQueue);
+        _panelMenuBar    = new PanelMenuBar(_workspace, _commandQueue,
+            onSave: () => _commands?.Invoke("world.save"), onNewWorld: () => _commands?.Invoke("world.newworld"));
 
         // Unified selection model (M6.1.4 / M8.2.1): one "selected thing" drives which contextual
         // tab shows. One Changed handler replaces the old SelectionRouter callback set. Subscribed
@@ -428,6 +430,8 @@ public sealed class Game1 : Game
             if (!ReferenceEquals(snapshot, _lastSnapshot))
             {
                 _lastSnapshot = snapshot;
+                if (!snapshot.IsPaused && snapshot.CurrentSpeed != SimSpeed.Paused)
+                    _resumeSpeed = snapshot.CurrentSpeed;
                 _timeControls?.Update(snapshot);
                 _overlayBar?.Update(snapshot.ActiveOverlay);
                 _panelMenuBar?.UpdateSpotlightStatus(snapshot.SpotlightCharacterId.HasValue ? snapshot.WatchedCharacter?.Name : null);
@@ -567,7 +571,7 @@ public sealed class Game1 : Game
         _charWatch = new CharacterWatchPanel();
 
         // ── God Mode panel (M7 epics 7.2.1–7.2.3) ───────────────────────────
-        _godModePanel = new GodModePanel(_modalHost!);
+        _godModePanel = new GodModePanel(_modalHost!, world.SimConfig.AncestryRegistry);
 
         // Build the command/keybind registries now that the workspace/panels exist to target,
         // then Help/Settings from them (M8.4: named actions replace inline keybind lambdas;
@@ -706,8 +710,7 @@ public sealed class Game1 : Game
         cmds.Register(new UiCommand("panel.settings", "Settings",             "Panels", () => _workspace?.ToggleSummoned("settings"), Keys.OemComma, DefaultCtrl: true));
 
         // World
-        cmds.Register(new UiCommand("world.pause", "Pause / resume", "World", () => _commandQueue.Enqueue(new SetSimSpeed(
-            _lastSnapshot?.IsPaused == true ? SimSpeed.Normal : SimSpeed.Paused)), Keys.Space));
+        cmds.Register(new UiCommand("world.pause", "Pause / resume", "World", TogglePause, Keys.Space));
         cmds.Register(new UiCommand("world.newworld",   "New world",      "World", ConfirmNewWorld, Keys.N));
         cmds.Register(new UiCommand("world.save",       "Save world",     "World", () => _commandQueue.Enqueue(new SaveWorld(SaveDir)), Keys.S, DefaultCtrl: true));
         cmds.Register(new UiCommand("select.clear",     "Clear selection", "World", () => _selectionBus?.Clear(), Keys.Escape));
@@ -915,6 +918,9 @@ public sealed class Game1 : Game
         _keybinds?.Process(kb, _prevKb);
     }
 
+    private void TogglePause() => _commandQueue.Enqueue(new SetSimSpeed(
+        _lastSnapshot?.IsPaused == true ? _resumeSpeed : SimSpeed.Paused));
+
     /// <summary>Asks before abandoning the running world.</summary>
     private void ConfirmNewWorld()
     {
@@ -979,10 +985,10 @@ public sealed class Game1 : Game
         else
         {
             content.Widgets.Add(new Label { Text = $"Upstream causes ({chain.Count}):", TextColor = Color.White });
-            foreach (var (causeId, causeEv, edgeType) in chain)
+            foreach (var (_, causeEv, _) in chain)
                 content.Widgets.Add(new Label
                 {
-                    Text      = $"  [{edgeType}] Year {causeEv.Year} — {causeEv.TypeName}",
+                    Text      = $"  Year {causeEv.Year} — {Presenter.Words(causeEv.TypeName)}",
                     TextColor = Color.LightGray
                 });
         }

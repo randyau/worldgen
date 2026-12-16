@@ -159,9 +159,7 @@ public sealed class CharacterProfilePanel : IToggleablePanel
                 _content.Add(new WeText($"  Rival: {ExtractTargetName(r.PayloadJson)}", color: UiTheme.ColorRole.StateNegative));
         }
 
-        // ── Narrative hook (V2 stub) ─────────────────────────────────────────
         // V2: LLM_PROSE_HOOK — pass summary + events to LLM prose generation service
-        _content.Add(new TextButton { Text = "Generate Narrative", Enabled = false });
     }
 
     // ── Helpers (unchanged from the pre-migration panel) ──────────────────────────────────────

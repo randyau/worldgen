@@ -1,3 +1,4 @@
+using WorldEngine.UI.UI.Present;
 using System.Text.Json;
 using Myra.Graphics2D.UI;
 using WorldEngine.Sim.Config;
@@ -178,7 +179,7 @@ public sealed class CivHistoryPanel : IToggleablePanel
             _content.Add(EmptyState.Build(EmptyStateKind.NotBuiltYet, "(no headline events recorded)"));
         else
             foreach (var ev in headlineEvents)
-                _content.Add(new WeText($"  Year {ev.Year} — {ev.TypeName}", color: UiTheme.ColorRole.TextSecondary));
+                _content.Add(new WeText($"  Year {ev.Year} — {Presenter.Words(ev.TypeName)}", color: UiTheme.ColorRole.TextSecondary));
     }
 
     private static string ExtractWarOpponent(string payloadJson, long civId)

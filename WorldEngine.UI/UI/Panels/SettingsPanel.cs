@@ -86,37 +86,16 @@ public sealed class SettingsPanel : IToggleablePanel
     {
         _body.Add(SectionHeader.Build("Display"));
 
-        var dockWidthField = new WeField("Dock width (px):", _prefs.DockWidth.ToString());
-        dockWidthField.Value = _prefs.DockWidth.ToString();
-        var applyBtn = new WeButton("[Apply]", () =>
-        {
-            if (int.TryParse(dockWidthField.Value, out int width))
-                Persist(_prefs with { DockWidth = Math.Clamp(width, LayoutHost.MinDockWidth, LayoutHost.MaxDockWidth) });
-        });
         var dockRow = new WeHStack(UiTheme.Space.Sm);
-        dockRow.Add(dockWidthField);
-        dockRow.Add(applyBtn);
+        dockRow.Add(new WeText("Side panel width:", color: UiTheme.ColorRole.TextSecondary));
+        foreach (var (label, width) in new[]
+        {
+            ("Narrow", LayoutHost.MinDockWidth),
+            ("Medium", (LayoutHost.MinDockWidth + LayoutHost.MaxDockWidth) / 2),
+            ("Wide",   LayoutHost.MaxDockWidth),
+        })
+            dockRow.Add(new WeButton(label, () => Persist(_prefs with { DockWidth = width })));
         _body.Add(dockRow);
-
-        // DECISION: these four are persisted but not yet applied live — see the DECISION comment
-        // on UiPrefs itself for why (no theme-variant/animation system to hook into yet).
-        var highContrast = new WeCheckBox("High Contrast (reserved — not yet applied)", _prefs.HighContrast);
-        highContrast.Changed += () => Persist(_prefs with { HighContrast = highContrast.IsChecked });
-        _body.Add(highContrast);
-
-        var reduceMotion = new WeCheckBox("Reduce Motion (reserved — not yet applied)", _prefs.ReduceMotion);
-        reduceMotion.Changed += () => Persist(_prefs with { ReduceMotion = reduceMotion.IsChecked });
-        _body.Add(reduceMotion);
-
-        var themeField = new WeField("Theme variant:", _prefs.ThemeVariant);
-        themeField.Value = _prefs.ThemeVariant;
-        themeField.Changed += () => Persist(_prefs with { ThemeVariant = themeField.Value });
-        _body.Add(themeField);
-
-        var densityField = new WeField("Density:", _prefs.Density);
-        densityField.Value = _prefs.Density;
-        densityField.Changed += () => Persist(_prefs with { Density = densityField.Value });
-        _body.Add(densityField);
     }
 
     private void BuildControlsTab()

@@ -22,11 +22,17 @@ public sealed class PanelMenuBar
     private readonly Label _spotlightLabel;
     private readonly WeButton _exitSpotlightBtn;
 
-    public PanelMenuBar(SimWorkspace workspace, CommandQueue queue)
+    public PanelMenuBar(SimWorkspace workspace, CommandQueue queue, Action onSave, Action onNewWorld)
     {
         _workspace = workspace;
 
         var row = new HorizontalStackPanel { Spacing = UiTheme.PanelSpacing };
+
+        var save = new WeButton("Save (Ctrl+S)", onSave);
+        var newWorld = new WeButton("New World", onNewWorld, WeButtonVariant.Ghost);
+        row.Widgets.Add(save.Root);
+        row.Widgets.Add(newWorld.Root);
+        row.Widgets.Add(new Label { Text = "|", TextColor = UiTheme.TextDisabled, VerticalAlignment = VerticalAlignment.Center });
 
         AddToggle(row, "watch",     "Watch");
         AddToggle(row, "character", "Character");
