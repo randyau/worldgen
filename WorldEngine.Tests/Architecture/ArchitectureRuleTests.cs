@@ -401,6 +401,33 @@ public class ArchitectureRuleTests
     }
 
     // ─────────────────────────────────────────────────────────────────
+    // Every config property is read somewhere: an unread key looks
+    // tunable but changes nothing.
+    // ─────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Config_Properties_Are_All_Read()
+    {
+        var sources = new[] { "WorldEngine.Sim", "WorldEngine.UI" }
+            .SelectMany(p => Directory.EnumerateFiles(Path.Combine(RepoRoot, p), "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
+        var uses = sources
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(
+                System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(f), "//.*", ""), @"\b[A-Z]\w*\b"))
+            .GroupBy(m => m.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var unread = SimAssembly.GetTypes()
+            .Where(t => t.Namespace == "WorldEngine.Sim.Config" && t.IsClass && t.Name.EndsWith("Config"))
+            .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            // Numbers and switches only: text properties are authored flavour content.
+            .Where(p => p.CanWrite && p.PropertyType.IsValueType && uses.GetValueOrDefault(p.Name) <= 1)
+            .Select(p => $"{p.DeclaringType!.Name}.{p.Name}");
+
+        unread.Should().BeEmpty(because: "every config key must affect something");
+    }
+
+    // ─────────────────────────────────────────────────────────────────
     // Helpers
     // ─────────────────────────────────────────────────────────────────
 

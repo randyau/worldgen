@@ -35,8 +35,6 @@ public sealed class CharacterSimConfig
     // Expansion movement scoring — tile score adjustments when character has an active Expansion goal
     // Home-civ settlement tiles get this penalty so expansion characters leave rather than orbit home
     public int   ExpansionHomePenalty     { get; set; } = 120;
-    // Hard cap on live local settlements per civilization; expansion goals stop forming beyond this
-    public int   MaxSettlementsPerCiv      { get; set; } = 20;
 
     // Colonization: separate goal type for long-range settlement founding
     // Minimum tile distance from any same-civ settlement for a tile to count as "frontier"

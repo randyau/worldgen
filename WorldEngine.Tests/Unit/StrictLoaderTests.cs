@@ -21,7 +21,7 @@ public class StrictLoaderTests : IDisposable
 
         var toml = """
             [world_gen]
-            default_tile_size_km = 10
+            fertility_micro_variance = 10
 
             [totally_bogus_section]
             some_key = 99
@@ -40,7 +40,7 @@ public class StrictLoaderTests : IDisposable
 
         var toml = """
             [world_gen]
-            default_tile_size_km = 10
+            fertility_micro_variance = 10
             nonexistent_key = 42
             """;
 
@@ -80,7 +80,7 @@ public class StrictLoaderTests : IDisposable
         // (SimLoopConfig binds ticks_per_seasonal_change, not those names).
         var toml = """
             [world_gen]
-            default_tile_size_km = 10
+            fertility_micro_variance = 10
 
             [world_gen.tectonics]
             plate_count = 15
@@ -110,7 +110,7 @@ public class StrictLoaderTests : IDisposable
 
         var toml = """
             [world_gen]
-            default_tile_size_km = 42
+            fertility_micro_variance = 42
 
             [disasters]
             wildfire_max_ticks = 99
@@ -118,7 +118,7 @@ public class StrictLoaderTests : IDisposable
 
         var config = SimConfigLoader.LoadFromToml(toml);
 
-        config.WorldGen.DefaultTileSizeKm.Should().Be(42);
+        config.WorldGen.FertilityMicroVariance.Should().Be(42);
         config.Disasters.WildfireMaxTicks.Should().Be(99);
     }
 

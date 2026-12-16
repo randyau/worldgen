@@ -1,10 +1,8 @@
 namespace WorldEngine.Sim.Config;
 
-/// <summary>World generation parameters: tile size, world dimensions, chunk size, and per-subsystem generation configs.</summary>
+/// <summary>World generation parameters: magic, fertility noise, and per-subsystem generation configs.</summary>
 public class WorldGenConfig
 {
-    public int DefaultTileSizeKm { get; set; } = 10;
-
     /// <summary>Multiplier on magic intensity peaks (V2 stub).</summary>
     public float MagicIntensityScale { get; set; } = 1.0f;
 

@@ -53,7 +53,6 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 
 | Key | Value | C# Property | Description |
 |-----|-------|-------------|-------------|
-| `default_tile_size_km` | `10` | `SimConfig.WorldGen.DefaultTileSizeKm` | Real-world km per world-scale tile |
 | `magic_intensity_scale` | `1.0` | `SimConfig.WorldGen.MagicIntensityScale` | Multiplier on magic intensity peaks (V2 stub) |
 | `fertility_micro_variance` | `20` | `SimConfig.WorldGen.FertilityMicroVariance` | ±range of high-freq noise applied to tile fertility at world gen; |
 | `fertility_micro_frequency` | `0.07` | `SimConfig.WorldGen.FertilityMicroFrequency` | FastNoiseLite frequency for the fertility micro-variation noise |
@@ -300,7 +299,6 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 | `shelter_comfort_temp_high` | `180` | `SimConfig.Character.ShelterComfortTempHigh` | byte; tile BaseTemperature above this → heat shelter pressure |
 | `shelter_temperature_scale` | `0.8` | `SimConfig.Character.ShelterTemperatureScale` | max additional decay multiplier at temp extremes (0→low or 255→high) |
 | `expansion_home_penalty` | `120` | `SimConfig.Character.ExpansionHomePenalty` | tile score penalty applied to own-civ settlement tiles when character has Expansion goal (pushes them to leave) |
-| `max_settlements_per_civ` | `15` | `SimConfig.Character.MaxSettlementsPerCiv` | generous backstop; splinter mechanic (S2) is the real soft cap at ~3–7 cities |
 | `colony_min_distance` | `10` | `SimConfig.Character.ColonyMinDistance` | tiles from nearest same-civ settlement for a tile to be "frontier" |
 | `global_settlement_min_dist` | `3` | `SimConfig.Character.GlobalSettlementMinDist` | minimum tiles from ANY existing settlement (any civ) — prevents clustering |
 | `colony_frontier_bonus` | `120` | `SimConfig.Character.ColonyFrontierBonus` | tile score bonus for candidate tiles in frontier territory |

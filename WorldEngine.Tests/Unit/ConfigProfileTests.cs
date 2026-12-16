@@ -21,7 +21,7 @@ public class ConfigProfileTests : IDisposable
         // Build a base config TOML and a minimal profile that overrides one key
         var baseToml = """
             [world_gen]
-            default_tile_size_km = 10
+            fertility_micro_variance = 10
 
             [disasters]
             wildfire_max_ticks = 16
@@ -48,7 +48,7 @@ public class ConfigProfileTests : IDisposable
                 overrides: null);
 
             // World gen key unchanged
-            config.WorldGen.DefaultTileSizeKm.Should().Be(10);
+            config.WorldGen.FertilityMicroVariance.Should().Be(10);
             // Original disaster value
             config.Disasters.WildfireMaxTicks.Should().Be(16);
         }
@@ -114,7 +114,7 @@ public class ConfigProfileTests : IDisposable
     [Fact]
     public void Load_WithNonexistentProfile_Throws()
     {
-        var baseFile = WriteTempToml("[world_gen]\ndefault_tile_size_km = 10\n");
+        var baseFile = WriteTempToml("[world_gen]\nfertility_micro_variance = 10\n");
 
         try
         {
