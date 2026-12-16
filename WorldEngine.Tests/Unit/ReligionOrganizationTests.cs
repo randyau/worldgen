@@ -132,10 +132,34 @@ public class ReligionOrganizationTests
         var phase = new CharacterBehaviorPhase(world.SimConfig);
         var pending = new List<PendingEvent>();
         KillCharacter(phase, leader, world, pending);
+        CharacterBehaviorPhase.MarkExtinctReligions(world, pending);
 
         org.IsExtinct.Should().BeTrue();
         pending.Should().Contain(e => e.Type == EventType.ReligionExtinct);
         pending.Should().NotContain(e => e.Type == EventType.ReligiousLeadershipTransferred);
+    }
+
+    [Fact]
+    public void Religion_WhoseFollowersAllLeftWhileAlive_GoesExtinctOnce()
+    {
+        var world = WorldTestHelper.CreateSmallWorld(seed: 107);
+        var tile = WorldGenTestHelpers.FindLandTile(world);
+        var founder = WorldGenTestHelpers.SpawnAt(world, tile, 1L);
+
+        var orgId = CivTracker.CreateOrganization(world, OrganizationKind.Religion, "Abandoned Faith", founder.Id, tile);
+        var org = world.Organizations[orgId];
+        OrganizationMembership.Join(founder, org, OrganizationRole.Leader, 1.0f);
+        var pending = new List<PendingEvent>();
+
+        CharacterBehaviorPhase.MarkExtinctReligions(world, pending);
+        org.IsExtinct.Should().BeFalse("it still has a living follower");
+
+        OrganizationMembership.Leave(founder, org);
+        CharacterBehaviorPhase.MarkExtinctReligions(world, pending);
+        CharacterBehaviorPhase.MarkExtinctReligions(world, pending);
+
+        org.IsExtinct.Should().BeTrue();
+        pending.Should().ContainSingle(e => e.Type == EventType.ReligionExtinct);
     }
 
     // ─── 15.5 — live religion visibility in the watch snapshot ──────────────

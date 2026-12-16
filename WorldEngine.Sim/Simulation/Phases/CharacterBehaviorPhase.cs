@@ -154,6 +154,9 @@ public sealed class CharacterBehaviorPhase
             CheckMarriageEstrangement(world, pending);
         }
 
+        // Last, so it sees this tick's deaths, conversions and schisms.
+        MarkExtinctReligions(world, pending);
+
         return pending;
     }
 
@@ -623,21 +626,15 @@ public sealed class CharacterBehaviorPhase
                             successor.Id.Value, successor.Identity.Name)));
                     break;
 
-                // Unlike Guild, a religion with zero remaining living members is genuinely extinct —
-                // the sink half of M15's population balance (docs/phases/archive/
-                // m15_religion_deepened.md "Long-run balance constraints"). "Eligible" (age-gated)
-                // successor absence doesn't necessarily mean extinct (a young-only congregation still
-                // has living followers), so extinction is checked separately against IsAlive alone,
-                // not SelectSuccessor's age-gated result.
+                // Extinction is not decided here — see MarkExtinctReligions.
                 case OrganizationKind.Religion:
-                    bool transferred = ResolveOrgSuccession(c, org, world, pending,
+                    ResolveOrgSuccession(c, org, world, pending,
                         m => (m.Personality.Wonder + m.Skills.Piety) * 0.5f,
                         EventType.ReligiousLeadershipTransferred,
                         (o, successor) => JsonSerializer.Serialize(new ReligiousLeadershipTransferredPayload(
                             o.Id.Value, o.Name,
                             c.Id.Value, c.Identity.Name,
                             successor.Id.Value, successor.Identity.Name)));
-                    if (!transferred) MaybeMarkReligionExtinct(c, org, world, pending);
                     break;
             }
         }
@@ -670,21 +667,22 @@ public sealed class CharacterBehaviorPhase
     }
 
     /// <summary>
-    /// Marks <paramref name="religionOrg"/> extinct when <paramref name="deceased"/> was its last
-    /// living member. Guild has no equivalent — a leaderless guild just carries on.
+    /// Marks every Religion with no living member as extinct. A sweep rather than a check at each
+    /// departure: followers are lost to death, conversion, forced conversion and schism alike.
     /// </summary>
-    private static void MaybeMarkReligionExtinct(
-        Tier1Character deceased, Organization religionOrg, WorldState world, List<PendingEvent> pending)
+    internal static void MarkExtinctReligions(WorldState world, List<PendingEvent> pending)
     {
-        bool anyLivingFollower = religionOrg.Members.Keys.Any(id =>
-            id != deceased.Id && world.GetEntity(id) is Tier1Character t && t.IsAlive);
-        if (anyLivingFollower) return; // seat vacant, congregation survives — mirrors Guild
+        foreach (var org in world.Organizations.Values)
+        {
+            if (org.Kind != OrganizationKind.Religion || org.IsExtinct) continue;
+            if (org.Members.Keys.Any(id => world.GetEntity(id) is { IsAlive: true })) continue;
 
-        religionOrg.IsExtinct = true;
-        var extinctPayload = JsonSerializer.Serialize(new ReligionExtinctPayload(
-            religionOrg.Id.Value, religionOrg.Name, world.CurrentYear));
-        pending.Add(new PendingEvent(EventType.ReligionExtinct, deceased.Location, null,
-            extinctPayload, new[] { deceased.Id.Value }));
+            org.IsExtinct = true;
+            var payload = JsonSerializer.Serialize(new ReligionExtinctPayload(
+                org.Id.Value, org.Name, world.CurrentYear));
+            pending.Add(new PendingEvent(EventType.ReligionExtinct, org.HomeSettlementCoord, null,
+                payload, new[] { org.LeaderId.Value }));
+        }
     }
 
     /// <summary>

@@ -34,8 +34,7 @@ Paths are relative to the project named in each section heading unless fully qua
 **Checks.** Fast suite: 889 passing. Balance suite: 13 of 13 after the re-tune. On six seeds not
 used for tuning, one band missed (seed 1234: no estrangements).
 
-**Still open from tuning.** Religions whose followers have all converted away are never marked
-extinct, so the living-religion count only grows.
+**Fixed after tuning.** Religions abandoned by living followers are now marked extinct.
 
 **Not verified.** No UI change has been seen or clicked; the app was only checked to start and keep
 running.

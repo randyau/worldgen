@@ -59,7 +59,7 @@ public sealed class Organization
     public bool TreasuryInsolvencyFlagged { get; internal set; } = false;
 
     /// <summary>
-    /// M15 — true once this Organization's last living member has died (currently only set for
+    /// M15 — true once this Organization has no living member left (currently only set for
     /// Religion, the sink half of M15's population balance — see
     /// docs/phases/archive/m15_religion_deepened.md "Long-run balance constraints"). Members/relationship
     /// state are left in place for history queries, same convention as a dead leader never being
