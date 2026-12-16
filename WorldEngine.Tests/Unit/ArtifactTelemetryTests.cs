@@ -166,27 +166,29 @@ public class ArtifactTelemetryTests
     {
         using var store = new EventStore(":memory:");
 
-        var row = new YearlyMetricsRow(
-            year: 42,
-            worldPopulation: 1000, activeCivs: 3, collapsedCivs: 1,
-            settlementsTotal: 5,
-            settlementsFoundedYtd: 0, settlementsAbandonedYtd: 0, settlementsConqueredYtd: 0,
-            deathsStarvation: 0, deathsDisease: 0, deathsWar: 0, deathsOther: 0,
-            meanFoodRatio: 1.5f, minFoodRatio: 1.0f,
-            settlementsInShortage: 0, settlementsInCrisis: 0, activeDiseases: 0,
-            warsActive: 0, warsDeclaredYtd: 0, warsEndedTruceYtd: 0, warsEndedConquestYtd: 0,
-            tier1Count: 10, tier2Count: 2,
-            goalsFormedYtd: 5, goalsResolvedYtd: 3,
-            meanWellbeing: -0.1f,
-            maxCitiesPerCivActual: 4, meanCitiesPerCiv: 2.5f,
-            secessionsYtd: 1, meanUnrest: 0.3f, civBorderPairs: 2,
+        var row = new YearlyMetricsRow
+        {
+            Year = 42,
+            WorldPopulation = 1000, ActiveCivs = 3, CollapsedCivs = 1,
+            SettlementsTotal = 5,
+            SettlementsFoundedYtd = 0, SettlementsAbandonedYtd = 0, SettlementsConqueredYtd = 0,
+            DeathsStarvation = 0, DeathsDisease = 0, DeathsWar = 0, DeathsOther = 0,
+            MeanFoodRatio = 1.5f, MinFoodRatio = 1.0f,
+            SettlementsInShortage = 0, SettlementsInCrisis = 0, ActiveDiseases = 0,
+            WarsActive = 0, WarsDeclaredYtd = 0, WarsEndedTruceYtd = 0, WarsEndedConquestYtd = 0,
+            Tier1Count = 10, Tier2Count = 2,
+            GoalsFormedYtd = 5, GoalsResolvedYtd = 3,
+            MeanWellbeing = -0.1f,
+            MaxCitiesPerCivActual = 4, MeanCitiesPerCiv = 2.5f,
+            SecessionsYtd = 1, MeanUnrest = 0.3f, CivBorderPairs = 2,
             // artifact telemetry
-            artifactsCreatedYtd: 7,
-            artifactsDestroyedYtd: 2,
-            artifactsTransferredYtd: 5,
-            livingArtifacts: 12,
-            lostArtifacts: 3,
-            artifactsPerSettlement: 2.4f);
+            ArtifactsCreatedYtd = 7,
+            ArtifactsDestroyedYtd = 2,
+            ArtifactsTransferredYtd = 5,
+            LivingArtifacts = 12,
+            LostArtifacts = 3,
+            ArtifactsPerSettlement = 2.4f
+        };
 
         store.WriteMetricsRow(row);
 

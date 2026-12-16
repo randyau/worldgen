@@ -9,88 +9,8 @@ namespace WorldEngine.Sim.Persistence;
 /// </summary>
 public sealed class YearlyMetricsRow
 {
-    // ── Constructor for creation (sim thread writes) ──────────────────────────
-    public YearlyMetricsRow() { } // required for Dapper deserialization
-
-    public YearlyMetricsRow(
-        int   year,
-        int   worldPopulation,
-        int   activeCivs,
-        int   collapsedCivs,
-        int   settlementsTotal,
-        int   settlementsFoundedYtd,
-        int   settlementsAbandonedYtd,
-        int   settlementsConqueredYtd,
-        int   deathsStarvation,
-        int   deathsDisease,
-        int   deathsWar,
-        int   deathsOther,
-        float meanFoodRatio,
-        float minFoodRatio,
-        int   settlementsInShortage,
-        int   settlementsInCrisis,
-        int   activeDiseases,
-        int   warsActive,
-        int   warsDeclaredYtd,
-        int   warsEndedTruceYtd,
-        int   warsEndedConquestYtd,
-        int   tier1Count,
-        int   tier2Count,
-        int   goalsFormedYtd,
-        int   goalsResolvedYtd,
-        float meanWellbeing,
-        int   maxCitiesPerCivActual,
-        float meanCitiesPerCiv,
-        int   secessionsYtd,
-        float meanUnrest,
-        int   civBorderPairs,
-        int   artifactsCreatedYtd,
-        int   artifactsDestroyedYtd,
-        int   artifactsTransferredYtd,
-        int   livingArtifacts,
-        int   lostArtifacts,
-        float artifactsPerSettlement)
-    {
-        Year                   = year;
-        WorldPopulation        = worldPopulation;
-        ActiveCivs             = activeCivs;
-        CollapsedCivs          = collapsedCivs;
-        SettlementsTotal       = settlementsTotal;
-        SettlementsFoundedYtd  = settlementsFoundedYtd;
-        SettlementsAbandonedYtd = settlementsAbandonedYtd;
-        SettlementsConqueredYtd = settlementsConqueredYtd;
-        DeathsStarvation       = deathsStarvation;
-        DeathsDisease          = deathsDisease;
-        DeathsWar              = deathsWar;
-        DeathsOther            = deathsOther;
-        MeanFoodRatio          = meanFoodRatio;
-        MinFoodRatio           = minFoodRatio;
-        SettlementsInShortage  = settlementsInShortage;
-        SettlementsInCrisis    = settlementsInCrisis;
-        ActiveDiseases         = activeDiseases;
-        WarsActive             = warsActive;
-        WarsDeclaredYtd        = warsDeclaredYtd;
-        WarsEndedTruceYtd      = warsEndedTruceYtd;
-        WarsEndedConquestYtd   = warsEndedConquestYtd;
-        Tier1Count             = tier1Count;
-        Tier2Count             = tier2Count;
-        GoalsFormedYtd         = goalsFormedYtd;
-        GoalsResolvedYtd       = goalsResolvedYtd;
-        MeanWellbeing          = meanWellbeing;
-        MaxCitiesPerCivActual  = maxCitiesPerCivActual;
-        MeanCitiesPerCiv       = meanCitiesPerCiv;
-        SecessionsYtd          = secessionsYtd;
-        MeanUnrest             = meanUnrest;
-        CivBorderPairs         = civBorderPairs;
-        ArtifactsCreatedYtd    = artifactsCreatedYtd;
-        ArtifactsDestroyedYtd  = artifactsDestroyedYtd;
-        ArtifactsTransferredYtd = artifactsTransferredYtd;
-        LivingArtifacts        = livingArtifacts;
-        LostArtifacts          = lostArtifacts;
-        ArtifactsPerSettlement = artifactsPerSettlement;
-    }
-
-    // ── Properties (snake_case aliases handled by Dapper column mapping) ──────
+    // Each property is a yearly_metrics column (see YearlyMetricsSchema). Initial values
+    // are what rows written before a column existed read back as.
     public int   Year                    { get; set; }
     public int   WorldPopulation         { get; set; }
     public int   ActiveCivs              { get; set; }
@@ -103,8 +23,8 @@ public sealed class YearlyMetricsRow
     public int   DeathsDisease           { get; set; }
     public int   DeathsWar               { get; set; }
     public int   DeathsOther             { get; set; }
-    public float MeanFoodRatio           { get; set; }
-    public float MinFoodRatio            { get; set; }
+    public float MeanFoodRatio           { get; set; } = 1f;
+    public float MinFoodRatio            { get; set; } = 1f;
     public int   SettlementsInShortage   { get; set; }
     public int   SettlementsInCrisis     { get; set; }
     public int   ActiveDiseases          { get; set; }

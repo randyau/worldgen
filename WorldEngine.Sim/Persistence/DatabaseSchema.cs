@@ -32,36 +32,6 @@ public static class DatabaseSchema
     public const string MigrateEventsAddSignificanceScore =
         "ALTER TABLE Events ADD COLUMN SignificanceScore REAL NOT NULL DEFAULT 0;";
 
-    /// <summary>Migration: adds per-civ city count columns to yearly_metrics (S1 growth overhaul).</summary>
-    public const string MigrateYearlyMetricsAddCityColumns =
-        "ALTER TABLE yearly_metrics ADD COLUMN max_cities_per_civ_actual INTEGER NOT NULL DEFAULT 0;";
-    public const string MigrateYearlyMetricsAddMeanCities =
-        "ALTER TABLE yearly_metrics ADD COLUMN mean_cities_per_civ REAL NOT NULL DEFAULT 0.0;";
-
-    /// <summary>Migration: adds unrest/secession columns to yearly_metrics (S2 splinter mechanic).</summary>
-    public const string MigrateYearlyMetricsAddSecessions =
-        "ALTER TABLE yearly_metrics ADD COLUMN secessions_ytd INTEGER NOT NULL DEFAULT 0;";
-    public const string MigrateYearlyMetricsAddMeanUnrest =
-        "ALTER TABLE yearly_metrics ADD COLUMN mean_unrest REAL NOT NULL DEFAULT 0.0;";
-
-    /// <summary>Migration: adds civ_border_pairs to yearly_metrics (S4; used by D5 war tuning).</summary>
-    public const string MigrateYearlyMetricsAddBorderPairs =
-        "ALTER TABLE yearly_metrics ADD COLUMN civ_border_pairs INTEGER NOT NULL DEFAULT 0;";
-
-    /// <summary>Migrations: adds artifact telemetry columns to yearly_metrics (M5 W4).</summary>
-    public const string MigrateYearlyMetricsAddArtifactsCreatedYtd =
-        "ALTER TABLE yearly_metrics ADD COLUMN artifacts_created_ytd INTEGER NOT NULL DEFAULT 0;";
-    public const string MigrateYearlyMetricsAddArtifactsDestroyedYtd =
-        "ALTER TABLE yearly_metrics ADD COLUMN artifacts_destroyed_ytd INTEGER NOT NULL DEFAULT 0;";
-    public const string MigrateYearlyMetricsAddArtifactsTransferredYtd =
-        "ALTER TABLE yearly_metrics ADD COLUMN artifacts_transferred_ytd INTEGER NOT NULL DEFAULT 0;";
-    public const string MigrateYearlyMetricsAddLivingArtifacts =
-        "ALTER TABLE yearly_metrics ADD COLUMN living_artifacts INTEGER NOT NULL DEFAULT 0;";
-    public const string MigrateYearlyMetricsAddLostArtifacts =
-        "ALTER TABLE yearly_metrics ADD COLUMN lost_artifacts INTEGER NOT NULL DEFAULT 0;";
-    public const string MigrateYearlyMetricsAddArtifactsPerSettlement =
-        "ALTER TABLE yearly_metrics ADD COLUMN artifacts_per_settlement REAL NOT NULL DEFAULT 0.0;";
-
     public const string CreateEventEntities = """
         CREATE TABLE IF NOT EXISTS EventEntities (
             EventId    INTEGER NOT NULL REFERENCES Events(Id),
@@ -203,52 +173,6 @@ public static class DatabaseSchema
             Trait   TEXT,
             YearSet INTEGER,
             PRIMARY KEY (CivId, Trait)
-        );
-        """;
-
-    /// <summary>
-    /// Per-year world health metrics table. One row per in-game year when metrics_enabled = true.
-    /// Written by MetricsCollector on the sim thread; independent of the event gate.
-    /// </summary>
-    public const string CreateYearlyMetrics = """
-        CREATE TABLE IF NOT EXISTS yearly_metrics (
-            year                     INTEGER PRIMARY KEY,
-            world_population         INTEGER NOT NULL DEFAULT 0,
-            active_civs              INTEGER NOT NULL DEFAULT 0,
-            collapsed_civs           INTEGER NOT NULL DEFAULT 0,
-            settlements_total        INTEGER NOT NULL DEFAULT 0,
-            settlements_founded_ytd  INTEGER NOT NULL DEFAULT 0,
-            settlements_abandoned_ytd INTEGER NOT NULL DEFAULT 0,
-            settlements_conquered_ytd INTEGER NOT NULL DEFAULT 0,
-            deaths_starvation        INTEGER NOT NULL DEFAULT 0,
-            deaths_disease           INTEGER NOT NULL DEFAULT 0,
-            deaths_war               INTEGER NOT NULL DEFAULT 0,
-            deaths_other             INTEGER NOT NULL DEFAULT 0,
-            mean_food_ratio          REAL    NOT NULL DEFAULT 1.0,
-            min_food_ratio           REAL    NOT NULL DEFAULT 1.0,
-            settlements_in_shortage  INTEGER NOT NULL DEFAULT 0,
-            settlements_in_crisis    INTEGER NOT NULL DEFAULT 0,
-            active_diseases          INTEGER NOT NULL DEFAULT 0,
-            wars_active              INTEGER NOT NULL DEFAULT 0,
-            wars_declared_ytd        INTEGER NOT NULL DEFAULT 0,
-            wars_ended_truce_ytd     INTEGER NOT NULL DEFAULT 0,
-            wars_ended_conquest_ytd  INTEGER NOT NULL DEFAULT 0,
-            tier1_count              INTEGER NOT NULL DEFAULT 0,
-            tier2_count              INTEGER NOT NULL DEFAULT 0,
-            goals_formed_ytd         INTEGER NOT NULL DEFAULT 0,
-            goals_resolved_ytd       INTEGER NOT NULL DEFAULT 0,
-            mean_wellbeing           REAL    NOT NULL DEFAULT 0.0,
-            max_cities_per_civ_actual INTEGER NOT NULL DEFAULT 0,
-            mean_cities_per_civ       REAL    NOT NULL DEFAULT 0.0,
-            secessions_ytd            INTEGER NOT NULL DEFAULT 0,
-            mean_unrest               REAL    NOT NULL DEFAULT 0.0,
-            civ_border_pairs          INTEGER NOT NULL DEFAULT 0,
-            artifacts_created_ytd     INTEGER NOT NULL DEFAULT 0,
-            artifacts_destroyed_ytd   INTEGER NOT NULL DEFAULT 0,
-            artifacts_transferred_ytd INTEGER NOT NULL DEFAULT 0,
-            living_artifacts          INTEGER NOT NULL DEFAULT 0,
-            lost_artifacts            INTEGER NOT NULL DEFAULT 0,
-            artifacts_per_settlement  REAL    NOT NULL DEFAULT 0.0
         );
         """;
 

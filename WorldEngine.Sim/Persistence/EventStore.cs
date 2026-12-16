@@ -102,7 +102,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         _conn.Execute(DatabaseSchema.CreateSuccessionChain);
         _conn.Execute(DatabaseSchema.CreateDynasties);
         _conn.Execute(DatabaseSchema.CreateCivTraits);
-        _conn.Execute(DatabaseSchema.CreateYearlyMetrics);
+        _conn.Execute(YearlyMetricsSchema.Create);
         _conn.Execute(DatabaseSchema.CreateLocalTileDeltas);
         _conn.Execute(DatabaseSchema.CreateViewReadable);
         _conn.Execute(DatabaseSchema.CreateIndexYear);
@@ -118,33 +118,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         try { _conn.Execute(DatabaseSchema.MigrateEventsAddSignificanceScore); }
         catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
 
-        // Migration: add per-civ city count columns to yearly_metrics (S1 growth overhaul).
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddCityColumns); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddMeanCities); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-
-        // Migration: add unrest/secession columns to yearly_metrics (S2 splinter mechanic).
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddSecessions); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddMeanUnrest); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddBorderPairs); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-
-        // Migration: add artifact telemetry columns to yearly_metrics (M5 W4).
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddArtifactsCreatedYtd); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddArtifactsDestroyedYtd); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddArtifactsTransferredYtd); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddLivingArtifacts); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddLostArtifacts); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
-        try { _conn.Execute(DatabaseSchema.MigrateYearlyMetricsAddArtifactsPerSettlement); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { /* column already exists */ }
+        YearlyMetricsSchema.AddMissingColumns(_conn);
     }
 
     /// <summary>
@@ -379,35 +353,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
     /// </summary>
     public void WriteMetricsRow(YearlyMetricsRow row)
     {
-        _conn.Execute("""
-            INSERT OR REPLACE INTO yearly_metrics (
-                year, world_population, active_civs, collapsed_civs,
-                settlements_total, settlements_founded_ytd, settlements_abandoned_ytd,
-                settlements_conquered_ytd, deaths_starvation, deaths_disease,
-                deaths_war, deaths_other, mean_food_ratio, min_food_ratio,
-                settlements_in_shortage, settlements_in_crisis, active_diseases,
-                wars_active, wars_declared_ytd, wars_ended_truce_ytd,
-                wars_ended_conquest_ytd, tier1_count, tier2_count,
-                goals_formed_ytd, goals_resolved_ytd, mean_wellbeing,
-                max_cities_per_civ_actual, mean_cities_per_civ,
-                secessions_ytd, mean_unrest, civ_border_pairs,
-                artifacts_created_ytd, artifacts_destroyed_ytd, artifacts_transferred_ytd,
-                living_artifacts, lost_artifacts, artifacts_per_settlement
-            ) VALUES (
-                @Year, @WorldPopulation, @ActiveCivs, @CollapsedCivs,
-                @SettlementsTotal, @SettlementsFoundedYtd, @SettlementsAbandonedYtd,
-                @SettlementsConqueredYtd, @DeathsStarvation, @DeathsDisease,
-                @DeathsWar, @DeathsOther, @MeanFoodRatio, @MinFoodRatio,
-                @SettlementsInShortage, @SettlementsInCrisis, @ActiveDiseases,
-                @WarsActive, @WarsDeclaredYtd, @WarsEndedTruceYtd,
-                @WarsEndedConquestYtd, @Tier1Count, @Tier2Count,
-                @GoalsFormedYtd, @GoalsResolvedYtd, @MeanWellbeing,
-                @MaxCitiesPerCivActual, @MeanCitiesPerCiv,
-                @SecessionsYtd, @MeanUnrest, @CivBorderPairs,
-                @ArtifactsCreatedYtd, @ArtifactsDestroyedYtd, @ArtifactsTransferredYtd,
-                @LivingArtifacts, @LostArtifacts, @ArtifactsPerSettlement
-            );
-            """, row);
+        _conn.Execute(YearlyMetricsSchema.Insert, row);
     }
 
     /// <summary>

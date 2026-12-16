@@ -147,6 +147,7 @@ One-line description of every non-trivial source file. Check here before running
 - `WorldStateDto.cs` — Lightweight save metadata written to meta.json. Checked on load for version compat.
 - `WorldStateSaver.cs` — Saves and loads WorldState to/from a save directory. Format: meta.json (version/summary), state.bin (full world state JSON), config_snapshot/.
 - `YearlyMetricsRow.cs` — One row of the table. Mutable class with settable properties so Dapper can materialize it from SQLite query results (SQLite returns INTEGER as Int64 and REAL as Double; Dapper requires a matching default constructor for property-based deserialization). Written by WorldEngine.Sim.Simulation.MetricsCollector once per in-game year.
+- `YearlyMetricsSchema.cs` — yearly_metrics DDL, insert and column migration, all derived from YearlyMetricsRow.
 
 ## WorldEngine.Sim/Simulation/
 - `EventCache.cs` — Fixed-capacity ring buffer of recent SimEvents. Add() and GetRecent() are sim-thread-only. Thread safety via StateCache wrapping snapshots.
