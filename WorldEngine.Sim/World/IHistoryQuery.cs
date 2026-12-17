@@ -49,6 +49,19 @@ public interface IHistoryQuery
     IReadOnlyList<(long CauseEventId, SimEvent CauseEvent, string EdgeType)> GetCausalChain(long effectEventId, int maxDepth = 3);
 
     /// <summary>
+    /// The full "why": the chain from <paramref name="eventId"/> back to its root, oldest first, each step
+    /// with the link kind that connects it to the next. The last element is the event itself (link None).
+    /// A single-element list means the event has no recorded cause (a root).
+    /// </summary>
+    IReadOnlyList<(SimEvent Event, string LinkToNext)> GetRootCausePath(long eventId);
+
+    /// <summary>
+    /// What this event led to: events downstream of it, breadth first, with their depth and the link kind.
+    /// Capped at <paramref name="maxResults"/> so a world-shaping event stays cheap to show.
+    /// </summary>
+    IReadOnlyList<(SimEvent Event, int Depth, string LinkKind)> GetConsequences(long eventId, int maxDepth = 4, int maxResults = 50);
+
+    /// <summary>
     /// Returns event count grouped by decade bucket for the timeline density heatmap.
     /// Key = decade start year (e.g. 0, 10, 20 …), Value = event count in that decade.
     /// </summary>

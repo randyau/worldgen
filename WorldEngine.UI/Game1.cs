@@ -993,30 +993,53 @@ public sealed class Game1 : Game
     {
         if (_historyQuery is null || _desktop is null) return;
 
-        var chain = _historyQuery.GetCausalChain(effectEventId, maxDepth: 3);
+        // "Why?" — the chain back to the root cause (oldest first), then what this event led to.
+        const int MaxPathLines = 12, MaxConsequenceLines = 12;
+        var path = _historyQuery.GetRootCausePath(effectEventId);
+        var consequences = _historyQuery.GetConsequences(effectEventId, maxDepth: 4, maxResults: MaxConsequenceLines);
 
         var content = new VerticalStackPanel { Spacing = 4 };
-        if (chain.Count == 0)
+        if (path.Count <= 1)
         {
-            content.Widgets.Add(new Label { Text = "(No recorded causes found)" });
+            content.Widgets.Add(new Label { Text = "No recorded cause: this began on its own.", TextColor = Color.LightGray });
         }
         else
         {
-            content.Widgets.Add(new Label { Text = $"Upstream causes ({chain.Count}):", TextColor = Color.White });
-            foreach (var (_, causeEv, _) in chain)
+            content.Widgets.Add(new Label { Text = "Why this happened:", TextColor = Color.White });
+            int skipped = Math.Max(0, path.Count - MaxPathLines);
+            if (skipped > 0)
+                content.Widgets.Add(new Label { Text = $"  … {skipped} earlier step(s)", TextColor = Color.Gray });
+            for (int i = skipped; i < path.Count; i++)
+            {
+                var (ev, link) = path[i];
+                bool isThis = i == path.Count - 1;
                 content.Widgets.Add(new Label
                 {
-                    Text      = $"  Year {causeEv.Year} — {Presenter.Words(causeEv.TypeName)}",
+                    Text      = $"  Year {ev.Year} — {Presenter.Words(ev.TypeName)}" + (isThis ? "  (this event)" : ""),
+                    TextColor = isThis ? Color.White : Color.LightGray
+                });
+                if (!isThis && link != "None")
+                    content.Widgets.Add(new Label { Text = $"      ↓ {Presenter.Words(link)}", TextColor = Color.Gray });
+            }
+        }
+
+        if (consequences.Count > 0)
+        {
+            content.Widgets.Add(new Label { Text = "What it led to:", TextColor = Color.White });
+            foreach (var (ev, depth, link) in consequences)
+                content.Widgets.Add(new Label
+                {
+                    Text      = $"{new string(' ', 2 * depth)}Year {ev.Year} — {Presenter.Words(ev.TypeName)} ({Presenter.Words(link)})",
                     TextColor = Color.LightGray
                 });
         }
 
         var window = new Window
         {
-            Title   = "Cause Chain",
-            Content = content,
-            Width   = 380,
-            Height  = 260
+            Title   = "Why?",
+            Content = new ScrollViewer { Content = content },
+            Width   = 460,
+            Height  = 380
         };
         window.ShowModal(_desktop);
     }

@@ -1,4 +1,4 @@
-<!-- contract-snapshot-hash: afa66cce8cc074f6 -->
+<!-- contract-snapshot-hash: b77d1063ae8617ed -->
 # Interface Contracts — Events & Enumerations
 **Parent:** `interface_contracts.md` | **Version:** 0.9 | **Status:** living document, kept current via SCIP-verified snapshots
 
@@ -150,17 +150,25 @@ JOIN EventEntities b ON b.EventId = e.Id AND b.EntityId = @charB;
 
 ## CausalEdges Table
 
-Directed graph edges encoding causal relationships between events.
+Directed graph edges encoding causal relationships between events. Since M17.5 every edge is
+recorded by the sim at the moment the effect is created (the sim owns event ids; there is no
+after-the-fact inference). `EdgeType` is the name of a `CauseKind` (Retaliation, Succession,
+Consequence, ...). Events with a stored cause also have `Events.CauseKind` set; events marked
+`Natural` (old age, weather, routine activity) have the column set and no edge.
 
 ```sql
 CREATE TABLE IF NOT EXISTS CausalEdges (
     PredecessorId INTEGER NOT NULL REFERENCES Events(Id),
     SuccessorId   INTEGER NOT NULL REFERENCES Events(Id),
+    EdgeType      TEXT,
     PRIMARY KEY (PredecessorId, SuccessorId)
 );
 ```
 
-Queried via `IHistoryGraphReadOnly.GetCausalPredecessors` / `GetCausalSuccessors` / `GetCausalChain`.
+Queried via `IHistoryGraphReadOnly.GetCausalPredecessors` / `GetCausalSuccessors` / `GetCausalChain`,
+and for "why?" and "what followed?" via `IHistoryQuery.GetRootCausePath` / `GetConsequences`
+(backed by the in-memory `CausalGraph` read model). Event types allowed to have no cause are
+listed, each with a reason, in `CausePolicy`; the coverage test fails on any other uncaused event.
 
 ---
 
@@ -522,6 +530,8 @@ public interface IHistoryQuery
     IReadOnlyList<CharacterSummary> FindCharactersByName(string name);
     IReadOnlyList<CivSummary> GetAllCivSummaries();
     IReadOnlyList<(long CauseEventId, SimEvent CauseEvent, string EdgeType)> GetCausalChain(long effectEventId, int maxDepth = 3);
+    IReadOnlyList<(SimEvent Event, string LinkToNext)> GetRootCausePath(long eventId);
+    IReadOnlyList<(SimEvent Event, int Depth, string LinkKind)> GetConsequences(long eventId, int maxDepth = 4, int maxResults = 50);
     Dictionary<int, int> GetEventCountByDecade(int startYear, int endYear);
     IReadOnlyList<SimEvent> GetTileHistory(TileCoord coord, int maxEvents = 10);
 }

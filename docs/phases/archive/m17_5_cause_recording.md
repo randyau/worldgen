@@ -1,6 +1,6 @@
 # M17.5 — Cause Recording
 
-**Status:** PLANNED (design agreed 2026-12-16; no code yet)
+**Status:** COMPLETE — 2026-12-17 (phases 0-4 shipped; commits d54e57b, 7c4918b, 5185907, f98cc47, dea879e and the phase 4 commit)
 **Origin:** `docs/design_ideas_2026-12-16.md` idea #1. Placed before M18 (Intrigue & Espionage)
 because later narrative work (sagas, feuds, annals, "Why?" in the UI) all read the cause graph.
 **Dev mode:** save format and database schema may break; no migration code.
@@ -117,3 +117,19 @@ and religion founding, settlements founded, characters exiled or crystallized.
 Zero warnings; the fast suite and balance suite pass; the coverage allowlist is empty or every
 remaining entry has a written reason; CausalEdgeBuilder is gone; a seeded 300-year run lets
 GetCausalChain walk from a late-game event back to a root.
+
+
+## Outcome
+
+- Sim owns event ids; every non-root event cites one cause with a `CauseKind`. The coverage test
+  (`CauseCoverageTests`) has no allowlists: new event types must cite a cause or be declared a root in
+  `CausePolicy` with a reason.
+- Stored origins: goals, wars, trade routes, organizations (religions), characters (infection, harm),
+  the winter, and pairwise things (rivalry, debt, marriage, alliance, pilgrimage, expedition, emissary)
+  via `WorldState.OriginEvents`.
+- Cause ledger: per-civ, bounded, fading list of hardships (`CauseLedgerConfig`, `[cause_ledger]`);
+  diffuse events cite its top entry.
+- Read side: `CausalGraph` read model, `GetRootCausePath` / `GetConsequences`, rescoring from downstream
+  event counts, a "Why?" dialog in the event log (not visually verified).
+- Decisions left open: contributing causes (multi-cause graph) are scaffolded only (`CausalGraph` stores
+  lists); `Natural` is used for "routine or chance, no event behind it", which a later pass may refine.

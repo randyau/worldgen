@@ -32,8 +32,8 @@ public static class SignificanceRescoringPass
 
     private const float BonusFirstOfKind   = 0.1f;
     private const float BonusRuler         = 0.1f;
-    private const float BonusCausalOutgoing = 0.2f;  // applied when event has > 2 outgoing causal edges
-    private const int   CausalEdgeThreshold = 2;
+    private const float BonusCausalOutgoing = 0.2f;  // applied when an event set off a real chain of consequences
+    private const int   DescendantThreshold = 5;     // events downstream of it, counted through the cause graph
 
     // Retroactive upgrade thresholds
     private const int SettlementLongLivedYears  = 500;
@@ -166,11 +166,9 @@ public static class SignificanceRescoringPass
     /// </summary>
     private static void PopulateSignificanceScores(SqliteConnection conn)
     {
-        // Count outgoing causal edges per event
-        var outgoingEdges = conn.Query<(long PredId, int Count)>("""
-            SELECT PredecessorId AS PredId, COUNT(*) AS Count
-            FROM CausalEdges GROUP BY PredecessorId
-            """).ToDictionary(x => x.PredId, x => x.Count);
+        // M17.5: significance follows real consequences — how many events lie downstream of each one
+        // in the recorded cause graph — instead of a count of guessed edges.
+        var downstream = CausalGraph.Load(conn).DescendantCounts();
 
         // Ruler character IDs from SuccessionChain
         var rulerCharIds = conn.Query<long>(
@@ -198,7 +196,7 @@ public static class SignificanceRescoringPass
             float score = base_;
             if (ev.IsFirstOfKind != 0) score += BonusFirstOfKind;
             if (ev.ActorId.HasValue && rulerCharIds.Contains(ev.ActorId.Value)) score += BonusRuler;
-            if (outgoingEdges.TryGetValue(ev.Id, out int edges) && edges > CausalEdgeThreshold)
+            if (downstream.TryGetValue(ev.Id, out int below) && below >= DescendantThreshold)
                 score += BonusCausalOutgoing;
 
             score = Math.Min(score, 1.0f);

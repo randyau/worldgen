@@ -276,6 +276,38 @@ public sealed class HistoryQueryService : IHistoryQuery
     }
 
     /// <inheritdoc/>
+    public IReadOnlyList<(SimEvent Event, string LinkToNext)> GetRootCausePath(long eventId)
+    {
+        var path = CausalGraph.Load(_conn).RootPath(eventId);
+        var result = new List<(SimEvent, string)>(path.Count);
+        // Path runs event → root; callers want oldest first, with the link from each step to the one after it.
+        for (int i = path.Count - 1; i >= 0; i--)
+        {
+            var ev = LoadEvent(path[i].EventId);
+            if (ev is null) continue;
+            string link = i == 0 ? CauseKind.None.ToString() : path[i - 1].Kind.ToString();
+            result.Add((ev, link));
+        }
+        return result;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<(SimEvent Event, int Depth, string LinkKind)> GetConsequences(long eventId, int maxDepth = 4, int maxResults = 50)
+    {
+        var result = new List<(SimEvent, int, string)>();
+        foreach (var step in CausalGraph.Load(_conn).Consequences(eventId, maxDepth, maxResults))
+            if (LoadEvent(step.EventId) is { } ev)
+                result.Add((ev, step.Depth, step.Kind.ToString()));
+        return result;
+    }
+
+    private SimEvent? LoadEvent(long id)
+    {
+        var row = _conn.QueryFirstOrDefault<EventRow>($"{SelectCols} WHERE Id = @id", new { id });
+        return row is null ? null : MapEvent(row);
+    }
+
+    /// <inheritdoc/>
     public Dictionary<int, int> GetEventCountByDecade(int startYear, int endYear)
     {
         return _conn.Query<(int Decade, int Count)>(
