@@ -24,7 +24,8 @@ public static class DatabaseSchema
             CivId            INTEGER,
             SettlementName   TEXT,
             PayloadJson      TEXT    NOT NULL,
-            SignificanceScore REAL   NOT NULL DEFAULT 0
+            SignificanceScore REAL   NOT NULL DEFAULT 0,
+            CauseKind        TEXT
         );
         """;
 

@@ -63,25 +63,18 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
     }
 
     /// <summary>
-    /// For each event type: how many events were recorded and how many of them have a recorded
-    /// cause. Used by the cause-coverage test and balance reports.
+    /// For each event type: how many events were recorded and how many of them state a cause
+    /// (a link, or Natural on purpose). Used by the cause-coverage test and balance reports.
     /// </summary>
-    public IReadOnlyList<CauseCoverageRow> CauseCoverage()
-    {
-        // Only edges written at emit time carry a CauseKind label; the after-the-run guesses
-        // (CausalEdgeBuilder) use other labels and must not count as a recorded cause.
-        var kinds = Enum.GetNames<CauseKind>().Where(n => n != nameof(CauseKind.None)).ToArray();
-        return _conn.Query<CauseCoverageRow>("""
-            SELECT e.TypeName AS TypeName,
-                   COUNT(*)   AS Total,
-                   SUM(CASE WHEN EXISTS (SELECT 1 FROM CausalEdges c
-                                         WHERE c.SuccessorId = e.Id AND c.EdgeType IN @kinds)
-                            THEN 1 ELSE 0 END) AS Caused
-            FROM Events e
-            GROUP BY e.TypeName
-            ORDER BY e.TypeName;
-            """, new { kinds }).ToList();
-    }
+    public IReadOnlyList<CauseCoverageRow> CauseCoverage() =>
+        _conn.Query<CauseCoverageRow>("""
+            SELECT TypeName,
+                   COUNT(*) AS Total,
+                   SUM(CASE WHEN CauseKind IS NOT NULL THEN 1 ELSE 0 END) AS Caused
+            FROM Events
+            GROUP BY TypeName
+            ORDER BY TypeName;
+            """).ToList();
 
     /// <summary>Highest event id in the history, or 0 when it is empty.</summary>
     public long MaxEventId() => _conn.ExecuteScalar<long>("SELECT COALESCE(MAX(Id), 0) FROM Events;");
@@ -156,10 +149,11 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         var result = new List<SimEvent>(batch.Count);
         using var tx = _conn.BeginTransaction();
 
-        foreach (var (_, ev) in batch)
+        foreach (var (pe0, ev) in batch)
         {
             long id = _conn.ExecuteScalar<long>(_insertEventSql, new
             {
+                CauseKind        = pe0.Cause == CauseKind.None ? null : pe0.Cause.ToString(),
                 Id               = ev.Id.Value == 0 ? (long?)null : ev.Id.Value,
                 Type             = (int)ev.Type,
                 ev.TypeName,
@@ -232,6 +226,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
             long id = _conn.ExecuteScalar<long>(_insertEventSql, new
             {
                 Id               = (long?)null,
+                CauseKind        = (string?)null,
                 Type             = (int)ev.Type,
                 ev.TypeName,
                 ev.Domain,
@@ -263,11 +258,11 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         INSERT INTO Events
             (Id, Type, TypeName, Domain, Year, Season, Tick, LocationX, LocationY,
              TierInvolvement, VerbClass, PopulationImpact, IsFirstOfKind, IsGodMode,
-             ActorId, ActorName, CivId, SettlementName, PayloadJson, SignificanceScore)
+             ActorId, ActorName, CivId, SettlementName, PayloadJson, SignificanceScore, CauseKind)
         VALUES
             (@Id, @Type, @TypeName, @Domain, @Year, @Season, @Tick, @LocationX, @LocationY,
              @TierInvolvement, @VerbClass, @PopulationImpact, @IsFirstOfKind, @IsGodMode,
-             @ActorId, @ActorName, @CivId, @SettlementName, @PayloadJson, @SignificanceScore);
+             @ActorId, @ActorName, @CivId, @SettlementName, @PayloadJson, @SignificanceScore, @CauseKind);
         SELECT last_insert_rowid();
         """;
 

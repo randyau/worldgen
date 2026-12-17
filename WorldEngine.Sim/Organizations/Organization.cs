@@ -68,6 +68,12 @@ public sealed class Organization
     public bool IsExtinct { get; internal set; } = false;
 
     /// <summary>
+    /// The event that emptied the leader seat (the leader's death, or their leaving the faith), kept
+    /// until the seat is refilled so the new leader's appointment can cite it. Zero when the seat is held.
+    /// </summary>
+    public EventId VacatedByEventId { get; internal set; }
+
+    /// <summary>
     /// M15 — the ReligionArchetypeConfig.Id this Organization was founded from (Religion kind
     /// only, "" otherwise). Denormalized here rather than re-derived, same precedent as
     /// Membership.CivId being carried for Civilization-kind orgs — conversion/persecution logic

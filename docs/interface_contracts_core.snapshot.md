@@ -23,8 +23,10 @@ public sealed record PendingEvent(
     bool IsCauseAnchor = false
 )
     public PendingEvent Anchored(WorldState world) =>
+    public PendingEvent Natural() => this with { Cause = CauseKind.Natural };
     public PendingEvent CausedBy(PendingEvent cause, CauseKind kind) =>
     public PendingEvent CausedBy(EventId causeId, CauseKind kind) =>
+    public PendingEvent CausedBy(EventId? causeId, CauseKind kind) =>
 ```
 
 ## IEntity
@@ -131,4 +133,4 @@ public sealed class StateCache
 }
 ```
 
-<!-- content-hash: fec6ac3390fb4341 -->
+<!-- content-hash: 577a124e70d480cd -->

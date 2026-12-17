@@ -1,4 +1,4 @@
-<!-- contract-snapshot-hash: fec6ac3390fb4341 -->
+<!-- contract-snapshot-hash: 577a124e70d480cd -->
 # Interface Contracts — Core Interfaces
 **Parent:** `interface_contracts.md` | **Version:** 0.9 | **Status:** living document, kept current via SCIP-verified snapshots
 

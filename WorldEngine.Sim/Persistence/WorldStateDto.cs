@@ -148,7 +148,9 @@ public sealed record CivilizationDto(
     Dictionary<string, int>           WarBattleWins,
     // M17 17.1 — first contact
     List<string>? KnownAncestries = null,
-    List<string>? KnownSpecies = null);
+    List<string>? KnownSpecies = null,
+    // Added in format 3.8: event ids of the declarations behind each active war.
+    Dictionary<string, long>? WarDeclaredEvents = null);
 
 // ─── Organization (M12) ────────────────────────────────────────────────────────
 // CivId defaults to 0 (CivId.None) so pre-M15.9 saves, which did not persist it, still load.
@@ -171,7 +173,9 @@ public sealed record OrganizationDto(
     // Both default so pre-M15 saves load unchanged (an old save's religions are, correctly,
     // neither extinct nor archetype-bearing).
     bool                      IsExtinct = false,
-    string                    ReligionArchetypeId = "");
+    string                    ReligionArchetypeId = "",
+    // Added in format 3.8: the event that emptied the leader seat.
+    long                      VacatedByEventId = 0);
 
 public sealed record CulturalProfileDto(
     string   AncestryId,

@@ -394,6 +394,17 @@ public static partial class CivTracker
         if (!world.Civilizations.TryGetValue(civA, out var ca)) return;
         if (!world.Civilizations.TryGetValue(civB, out var cb)) return;
 
+        // Built first so the territory and reparations it leads to can cite it; added to the list last.
+        int warCount = ca.WarHistory.GetValueOrDefault(civB, 0);
+        long[]? warEndSecondary = cb.RulerId.Value != ca.RulerId.Value ? new[] { cb.RulerId.Value } : null;
+        var warEnded = new PendingEvent(EventType.WarEnded, ca.CapitalTile, null,
+            JsonSerializer.Serialize(new WarEndedPayload(
+                civA.Value, ca.Name, civB.Value, cb.Name, reason, warCount)),
+            new[] { ca.RulerId.Value }, warEndSecondary,
+            CivId: civA.Value)
+            .CausedBy(ca.WarDeclaredEvents.GetValueOrDefault(civB), CauseKind.Consequence)
+            .Anchored(world);
+
         // Territory transfer based on battle wins accrued during the war
         int aWins = ca.WarBattleWins.GetValueOrDefault(civB, 0);
         int bWins = cb.WarBattleWins.GetValueOrDefault(civA, 0);
@@ -405,13 +416,13 @@ public static partial class CivTracker
             (CivId winner, CivId loser) = advantage > 0 ? (civA, civB) : (civB, civA);
             int tilesToTransfer = Math.Min(Math.Abs(advantage) * wCfg.TilesPerBattleWin,
                                            wCfg.MaxTilesTransferredPerWar);
-            TransferBorderTiles(winner, loser, tilesToTransfer, world, pending);
+            TransferBorderTiles(winner, loser, tilesToTransfer, world, pending, warEnded);
 
             // M14 14.4 (deep-review finding) — war reparations: a one-time Wealth transfer from
             // the loser's Treasury to the winner's, scaled by the same battle-win advantage just
             // used for territory. See CivTracker.ApplyWarReparations's doc comment for the
             // same-tick sequencing analysis relative to RunUnrestAndSecession/CheckTreasuryInsolvency.
-            ApplyWarReparations(winner, loser, Math.Abs(advantage), world, pending);
+            ApplyWarReparations(winner, loser, Math.Abs(advantage), world, pending, warEnded);
         }
 
         // Reset per-war battle win counters
@@ -420,6 +431,8 @@ public static partial class CivTracker
 
         ca.WarsAgainst.Remove(civB);
         cb.WarsAgainst.Remove(civA);
+        ca.WarDeclaredEvents.Remove(civB);
+        cb.WarDeclaredEvents.Remove(civA);
 
         ca.PeaceTreaties[civB] = world.CurrentYear;
         cb.PeaceTreaties[civA] = world.CurrentYear;
@@ -428,13 +441,7 @@ public static partial class CivTracker
         ca.BorderTension.Remove(civB);
         cb.BorderTension.Remove(civA);
 
-        int warCount = ca.WarHistory.GetValueOrDefault(civB, 0);
-        var payload = JsonSerializer.Serialize(new WarEndedPayload(
-            civA.Value, ca.Name, civB.Value, cb.Name, reason, warCount));
-        long[]? warEndSecondary = cb.RulerId.Value != ca.RulerId.Value ? new[] { cb.RulerId.Value } : null;
-        pending.Add(new PendingEvent(EventType.WarEnded, ca.CapitalTile, null, payload,
-            new[] { ca.RulerId.Value }, warEndSecondary,
-            CivId: civA.Value));
+        pending.Add(warEnded);
     }
 
     private static void FireAllianceBroken(
@@ -721,7 +728,7 @@ public static partial class CivTracker
     /// </summary>
     private static void TransferBorderTiles(
         CivId winnerCivId, CivId loserCivId, int count,
-        WorldState world, List<PendingEvent> pending)
+        WorldState world, List<PendingEvent> pending, PendingEvent warEnded)
     {
         if (!world.Civilizations.TryGetValue(winnerCivId, out var winner)) return;
         if (!world.Civilizations.TryGetValue(loserCivId, out var loser)) return;
@@ -802,7 +809,8 @@ public static partial class CivTracker
                 loserCivId.Value, loser.Name, loserCity.X, loserCity.Y,
                 lostCount, loserRemaining, "war_outcome"));
             pending.Add(new PendingEvent(EventType.TerritoryLost, loserCity, null, lostPayload,
-                CivId: loserCivId.Value));
+                CivId: loserCivId.Value)
+                .CausedBy(warEnded, CauseKind.Consequence));
         }
 
         // Emit TerritoryExpanded for winner
@@ -810,7 +818,8 @@ public static partial class CivTracker
         var gainPayload = JsonSerializer.Serialize(new TerritoryExpandedPayload(
             winnerCivId.Value, winner.Name, winnerCity.X, winnerCity.Y, toTransfer, winnerTotal));
         pending.Add(new PendingEvent(EventType.TerritoryExpanded, winnerCity, null, gainPayload,
-            CivId: winnerCivId.Value));
+            CivId: winnerCivId.Value)
+            .CausedBy(warEnded, CauseKind.Consequence));
     }
 
     // ─── War helpers ──────────────────────────────────────────────────────────

@@ -21,6 +21,8 @@ public sealed class Tier2BehaviorPhase
 {
     private readonly CharacterSimConfig _cfg;
     private readonly SimConfig _simCfg;
+    /// <summary>This tick's Tier2 death events, so the grief they cause can cite them.</summary>
+    private readonly Dictionary<EntityId, EventId> _deathEvents = new();
 
     public Tier2BehaviorPhase(SimConfig cfg)
     {
@@ -31,6 +33,7 @@ public sealed class Tier2BehaviorPhase
     public List<PendingEvent> Execute(WorldState world, long tick)
     {
         var pending = new List<PendingEvent>();
+        _deathEvents.Clear();
         var chars = world.Entities.Tier2Chars.ToList();
 
         foreach (var c in chars)
@@ -65,7 +68,8 @@ public sealed class Tier2BehaviorPhase
             foreach (var (mournerId, _) in mourners)
             {
                 if (world.GetEntity(mournerId) is Tier1Character mourner && mourner.IsAlive)
-                    GoalManager.EmitGriefEvent(mourner, dead.Id, dead.Name, pending);
+                    GoalManager.EmitGriefEvent(mourner, dead.Id, dead.Name, pending,
+                        _deathEvents.GetValueOrDefault(dead.Id));
             }
 
             // M14 14.3 (reachability fix) — a dead Tier2 merchant's earned Wealth (14.1/14.2's only
@@ -123,9 +127,13 @@ public sealed class Tier2BehaviorPhase
 
             var deathPayload = JsonSerializer.Serialize(new CharacterDeathPayload(
                 c.Id.Value, c.Name, deathCause, c.AgeSeason));
-            pending.Add(new PendingEvent(EventType.CharacterDied, c.Location, null, deathPayload,
+            var died = new PendingEvent(EventType.CharacterDied, c.Location, null, deathPayload,
                 new[] { c.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Name));
+                ActorId: c.Id.Value, ActorName: c.Name);
+            if (deathCause == "old age") died = died.Natural();
+            died = died.Anchored(world);
+            pending.Add(died);
+            _deathEvents[c.Id] = died.Id!.Value;
 
             // Artifact inheritance — transfer or lose owned artifacts on death
             HandleTier2ArtifactInheritance(c, world, pending);
@@ -135,7 +143,8 @@ public sealed class Tier2BehaviorPhase
                 c.Id.Value, c.Name, c.Livelihood.Role.ToString(), deathCause));
             pending.Add(new PendingEvent(EventType.DismissedFromRole, c.Location, null, dismissPayload,
                 new[] { c.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Name));
+                ActorId: c.Id.Value, ActorName: c.Name)
+                .CausedBy(died, CauseKind.Consequence));
         }
     }
 

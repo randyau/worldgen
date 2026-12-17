@@ -640,7 +640,8 @@ public static class GoalManager
     }
 
     public static void EmitGriefEvent(
-        Tier1Character mourner, EntityId deadId, string deadName, List<PendingEvent> pending)
+        Tier1Character mourner, EntityId deadId, string deadName, List<PendingEvent> pending,
+        EventId deathEventId = default)
     {
         // Read the Grieve goal (not the now-complete Bond goal) so the emitted intensity reflects
         // ApplyGriefToMourners' relationship-type multiplier (M13 13.3), not the pre-multiplier Bond value.
@@ -653,7 +654,8 @@ public static class GoalManager
             mourner.Goals.Any(g => g.Type == GoalType.Avenge)));
         pending.Add(new PendingEvent(EventType.CharacterGrieved, mourner.Location, null, payload,
             new[] { mourner.Id.Value }, new[] { deadId.Value },
-            ActorId: mourner.Id.Value, ActorName: mourner.Identity.Name));
+            ActorId: mourner.Id.Value, ActorName: mourner.Identity.Name)
+            .CausedBy(deathEventId, CauseKind.Grief));
     }
 
     private static PendingEvent MakeGoalEvent(EventType type, Tier1Character c, GoalData g, string outcome = "formed")

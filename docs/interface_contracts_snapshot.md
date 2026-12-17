@@ -1,4 +1,4 @@
-<!-- contract-snapshot-hash: 06497eb1b5b16ecf -->
+<!-- contract-snapshot-hash: b4d29d844d8054e3 -->
 # Interface Contracts — Snapshot & World Structures
 **Parent:** `interface_contracts.md` | **Version:** 0.9 | **Status:** living document, kept current via SCIP-verified snapshots
 

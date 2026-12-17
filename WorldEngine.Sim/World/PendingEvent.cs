@@ -31,6 +31,9 @@ public sealed record PendingEvent(
     public PendingEvent Anchored(WorldState world) =>
         this with { Id = world.ReserveEventId(), IsCauseAnchor = true };
 
+    /// <summary>States that nothing in the sim caused this event (old age, chance), so it is not an omission.</summary>
+    public PendingEvent Natural() => this with { Cause = CauseKind.Natural };
+
     /// <summary>Records <paramref name="cause"/> as the primary cause of this event.</summary>
     public PendingEvent CausedBy(PendingEvent cause, CauseKind kind) =>
         CausedBy(cause.Id ?? throw new InvalidOperationException(
@@ -39,4 +42,8 @@ public sealed record PendingEvent(
     /// <summary>Records the stored event <paramref name="causeId"/> as the primary cause of this event.</summary>
     public PendingEvent CausedBy(EventId causeId, CauseKind kind) =>
         causeId.Value > 0 ? this with { CauseEventId = causeId, Cause = kind } : this;
+
+    /// <summary>As above; a null or empty id leaves the event without a cause.</summary>
+    public PendingEvent CausedBy(EventId? causeId, CauseKind kind) =>
+        causeId is { } id ? CausedBy(id, kind) : this;
 }

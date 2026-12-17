@@ -159,6 +159,7 @@ public sealed class Civilization
     public int SuccessionCrisisEndYear { get; set; } = int.MinValue;
     public Dictionary<CivId, float> BorderTension { get; } = new();
     public Dictionary<CivId, int> WarsAgainst { get; } = [];
+    public Dictionary<CivId, EventId> WarDeclaredEvents { get; } = [];
     public Dictionary<CivId, int> PeaceTreaties { get; } = [];
     public Dictionary<CivId, int> WarHistory { get; } = [];
     public Dictionary<TileCoord, HashSet<TileCoord>> CityTerritories { get; } = new();
@@ -293,4 +294,4 @@ public sealed record CharacterWatchSnapshot(
     IReadOnlyList<GoalWatchEntry> Goals);
 ```
 
-<!-- content-hash: 06497eb1b5b16ecf -->
+<!-- content-hash: b4d29d844d8054e3 -->

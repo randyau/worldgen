@@ -178,6 +178,7 @@ internal static class WorldStateMapper
             HomeSettlementCoord:     o.HomeSettlementCoord.HasValue ? TileKey(o.HomeSettlementCoord.Value) : null,
             TreasuryInsolvencyFlagged: o.TreasuryInsolvencyFlagged,
             IsExtinct:                 o.IsExtinct,
+            VacatedByEventId:          o.VacatedByEventId.Value,
             ReligionArchetypeId:       o.ReligionArchetypeId))
         .ToList();
 
@@ -258,6 +259,7 @@ internal static class WorldStateMapper
             WarBattleWins: c.WarBattleWins
                 .ToDictionary(kv => kv.Key.Value.ToString(), kv => kv.Value),
             KnownAncestries: c.KnownAncestries.ToList(),
+            WarDeclaredEvents: c.WarDeclaredEvents.ToDictionary(kv => kv.Key.Value.ToString(), kv => kv.Value.Value),
             KnownSpecies:    c.KnownSpecies.ToList());
     }
 
@@ -481,6 +483,7 @@ internal static class WorldStateMapper
                 Treasury = odto.Treasury,
                 TreasuryInsolvencyFlagged = odto.TreasuryInsolvencyFlagged,
                 IsExtinct = odto.IsExtinct,
+                VacatedByEventId = new EventId(odto.VacatedByEventId),
                 ReligionArchetypeId = odto.ReligionArchetypeId
             };
             foreach (var m in odto.Members)
@@ -698,6 +701,8 @@ internal static class WorldStateMapper
             civ.WarBattleWins[new CivId(int.Parse(kv.Key))] = kv.Value;
 
         // M17 17.1 — first contact
+        if (dto.WarDeclaredEvents is not null)
+            foreach (var kv in dto.WarDeclaredEvents) civ.WarDeclaredEvents[new CivId(int.Parse(kv.Key))] = new EventId(kv.Value);
         if (dto.KnownAncestries is not null)
             foreach (var a in dto.KnownAncestries) civ.KnownAncestries.Add(a);
         if (dto.KnownSpecies is not null)

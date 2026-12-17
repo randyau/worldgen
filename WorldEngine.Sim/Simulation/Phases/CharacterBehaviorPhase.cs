@@ -126,9 +126,11 @@ public sealed class CharacterBehaviorPhase
             if (mourners.Count == 0) continue;
 
             // Amend the CharacterDied event to also reference mourner IDs
+            EventId deathEventId = default;
             if (deathEventIndex.TryGetValue(deadId.Value, out int deathIdx))
             {
                 var deathEv = pending[deathIdx];
+                deathEventId = deathEv.Id ?? default;
                 var ids = (deathEv.PrimaryEntityIds ?? Array.Empty<long>()).ToList();
                 ids.AddRange(mourners.Select(m => m.Item1.Value));
                 pending[deathIdx] = deathEv with { PrimaryEntityIds = ids };
@@ -137,7 +139,7 @@ public sealed class CharacterBehaviorPhase
             foreach (var (mournerId, _) in mourners)
             {
                 if (world.GetEntity(mournerId) is Tier1Character mourner && mourner.IsAlive)
-                    GoalManager.EmitGriefEvent(mourner, deadId, deadName, pending);
+                    GoalManager.EmitGriefEvent(mourner, deadId, deadName, pending, deathEventId);
             }
         }
 
@@ -487,9 +489,13 @@ public sealed class CharacterBehaviorPhase
         var payload = JsonSerializer.Serialize(new CharacterDeathPayload(
             c.Id.Value, c.Identity.Name, cause, c.AgeSeason,
             AncestryId: c.Identity.AncestryId, MaxAgeSeason: c.MaxAgeSeason));
-        pending.Add(new PendingEvent(EventType.CharacterDied, c.Location, null, payload,
+        // Anchored: the succession, grief and leadership events below cite this death.
+        var died = new PendingEvent(EventType.CharacterDied, c.Location, null, payload,
             new[] { c.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name);
+        if (cause == "old age") died = died.Natural();
+        died = died.Anchored(world);
+        pending.Add(died);
 
         // Artifact inheritance — transfer or lose owned artifacts on death
         HandleArtifactInheritanceOnDeath(c, world, pending);
@@ -536,7 +542,8 @@ public sealed class CharacterBehaviorPhase
                         CivTraits: civTraits));
                     pending.Add(new PendingEvent(EventType.SuccessionOccurred, civ.CapitalTile, null,
                         succPayload, new[] { c.Id.Value, successorId.Value.Value },
-                        ActorId: successorId.Value.Value, ActorName: successor.Identity.Name, CivId: civ.Id.Value));
+                        ActorId: successorId.Value.Value, ActorName: successor.Identity.Name, CivId: civ.Id.Value)
+                        .CausedBy(died, CauseKind.Succession));
                 }
                 // No successor found → succession crisis fires in RunAnnualDiplomacy
             }
@@ -619,7 +626,7 @@ public sealed class CharacterBehaviorPhase
             {
                 // No eligible member -> the seat simply stays vacant.
                 case OrganizationKind.Guild:
-                    ResolveOrgSuccession(c, org, world, pending,
+                    ResolveOrgSuccession(c, org, world, pending, died,
                         m => (m.Personality.Ambition + m.Skills.Leadership) * 0.5f,
                         EventType.GuildLeadershipTransferred,
                         (o, successor) => JsonSerializer.Serialize(new GuildSuccessionPayload(
@@ -630,13 +637,15 @@ public sealed class CharacterBehaviorPhase
 
                 // Extinction is not decided here — see MarkExtinctReligions.
                 case OrganizationKind.Religion:
-                    ResolveOrgSuccession(c, org, world, pending,
+                    bool filled = ResolveOrgSuccession(c, org, world, pending, died,
                         m => (m.Personality.Wonder + m.Skills.Piety) * 0.5f,
                         EventType.ReligiousLeadershipTransferred,
                         (o, successor) => JsonSerializer.Serialize(new ReligiousLeadershipTransferredPayload(
                             o.Id.Value, o.Name,
                             c.Id.Value, c.Identity.Name,
                             successor.Id.Value, successor.Identity.Name)));
+                    // No eligible heir: the seat stays empty until FillVacantReligionSeats names one.
+                    if (!filled) org.VacatedByEventId = died.Id!.Value;
                     break;
             }
         }
@@ -652,6 +661,7 @@ public sealed class CharacterBehaviorPhase
         Organization org,
         WorldState world,
         List<PendingEvent> pending,
+        PendingEvent deathEvent,
         Func<Tier1Character, float> score,
         EventType eventType,
         Func<Organization, Tier1Character, string> payload)
@@ -664,7 +674,8 @@ public sealed class CharacterBehaviorPhase
 
         pending.Add(new PendingEvent(eventType, deceased.Location, null,
             payload(org, successor), new[] { deceased.Id.Value, successorId.Value.Value },
-            ActorId: successorId.Value.Value, ActorName: successor.Identity.Name));
+            ActorId: successorId.Value.Value, ActorName: successor.Identity.Name)
+            .CausedBy(deathEvent, CauseKind.Succession));
         return true;
     }
 
@@ -691,12 +702,15 @@ public sealed class CharacterBehaviorPhase
             var successor = (Tier1Character)world.GetEntity(newLeaderId)!;
             long predecessorId = org.LeaderId.Value;
             org.LeaderId = newLeaderId;
+            var vacatedBy = org.VacatedByEventId;
+            org.VacatedByEventId = default;
 
             pending.Add(new PendingEvent(EventType.ReligiousLeadershipTransferred, successor.Location, null,
                 JsonSerializer.Serialize(new ReligiousLeadershipTransferredPayload(
                     org.Id.Value, org.Name, predecessorId, predecessor?.Identity.Name ?? "", newLeaderId.Value, successor.Identity.Name)),
                 new[] { predecessorId, newLeaderId.Value },
-                ActorId: newLeaderId.Value, ActorName: successor.Identity.Name));
+                ActorId: newLeaderId.Value, ActorName: successor.Identity.Name)
+                .CausedBy(vacatedBy, CauseKind.Succession));
         }
     }
 
@@ -1087,16 +1101,20 @@ public sealed class CharacterBehaviorPhase
             if (roll >= bestPull) continue;
 
             long fromOrgId = currentMembership?.OrganizationId.Value ?? 0;
-            if (currentMembership != null)
-                OrganizationMembership.Leave(ch, world.Organizations[currentMembership.OrganizationId]);
+            Organization? fromOrg = currentMembership != null ? world.Organizations[currentMembership.OrganizationId] : null;
+            if (fromOrg != null)
+                OrganizationMembership.Leave(ch, fromOrg);
             var targetOrg = world.Organizations[targetOrgId];
             OrganizationMembership.Join(ch, targetOrg, OrganizationRole.Member, cfg.InitialConvertLoyalty);
 
             var payload = JsonSerializer.Serialize(new CharacterConvertedPayload(
                 ch.Id.Value, ch.Identity.Name, targetOrgId.Value, targetOrg.Name, fromOrgId));
-            pending.Add(new PendingEvent(EventType.CharacterConvertedReligion, ch.Location, null,
+            var conversion = new PendingEvent(EventType.CharacterConvertedReligion, ch.Location, null,
                 payload, new[] { ch.Id.Value },
-                ActorId: ch.Id.Value, ActorName: ch.Identity.Name, CivId: ch.CivId.Value));
+                ActorId: ch.Id.Value, ActorName: ch.Identity.Name, CivId: ch.CivId.Value).Anchored(world);
+            pending.Add(conversion);
+            // A leader who changes faith leaves their old religion without one.
+            if (fromOrg != null && fromOrg.LeaderId == ch.Id) fromOrg.VacatedByEventId = conversion.Id!.Value;
         }
     }
 
@@ -1175,9 +1193,12 @@ public sealed class CharacterBehaviorPhase
                     stateOrgId.Value, stateOrg.Name,
                     heresyOrg.Id.Value, heresyOrg.Name,
                     outcome));
-                pending.Add(new PendingEvent(EventType.PersecutionOccurred, ch.Location, null, payload,
+                var persecution = new PendingEvent(EventType.PersecutionOccurred, ch.Location, null, payload,
                     new[] { ch.Id.Value },
-                    ActorId: ch.Id.Value, ActorName: ch.Identity.Name, CivId: civId.Value));
+                    ActorId: ch.Id.Value, ActorName: ch.Identity.Name, CivId: civId.Value).Anchored(world);
+                pending.Add(persecution);
+                if (outcome == "forced_conversion" && heresyOrg.LeaderId == ch.Id)
+                    heresyOrg.VacatedByEventId = persecution.Id!.Value;
             }
         }
     }

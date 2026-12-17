@@ -148,10 +148,13 @@ public static partial class CivTracker
             DeclarerTraits: declarerTraits));
         var warEntityIds = new[] { declCiv.RulerId.Value };
         var warSecondaryIds = targRuler != null ? new[] { targCiv.RulerId.Value } : null;
-        pending.Add(new PendingEvent(EventType.WarDeclared, eventTile, null, payload,
+        var warEvent = new PendingEvent(EventType.WarDeclared, eventTile, null, payload,
             warEntityIds, warSecondaryIds,
             ActorId: declCiv.RulerId.Value, ActorName: declRuler?.Identity.Name ?? declCiv.Name,
-            CivId: declCiv.Id.Value));
+            CivId: declCiv.Id.Value).Anchored(world);
+        pending.Add(warEvent);
+        declCiv.WarDeclaredEvents[targCiv.Id] = warEvent.Id!.Value;
+        targCiv.WarDeclaredEvents[declCiv.Id] = warEvent.Id!.Value;
 
         // Defensive coalition seeding: neighbors of the target that share a common enemy
         // get a trust boost, making future alliances easier — small civs rally against aggressors.
@@ -288,13 +291,16 @@ public static partial class CivTracker
                         attackerEntityId, attackerName,
                         wCfg.CampaignBattleDamage, newHealth, "campaign_victory",
                         false, 100));
-                    pending.Add(new PendingEvent(EventType.BattleOccurred, targetTile, null, bPayload,
+                    var battle = new PendingEvent(EventType.BattleOccurred, targetTile, null, bPayload,
                         new[] { attackerEntityId },
-                        CivId: civA.Id.Value, SettlementName: target.Name));
+                        CivId: civA.Id.Value, SettlementName: target.Name)
+                        .CausedBy(civA.WarDeclaredEvents.GetValueOrDefault(enemyCivId), CauseKind.Consequence)
+                        .Anchored(world);
+                    pending.Add(battle);
 
                     // Decisive battle: chance to forge an artifact from the victory
                     TryForgeBattleArtifact(world, pending, targetTile, civA.Id, attackerEntityId, attackerName,
-                        world.CurrentYear, world.CurrentYear * 31 + (int)civA.Id.Value);
+                        world.CurrentYear, world.CurrentYear * 31 + (int)civA.Id.Value, battle);
 
                     // Conquest if health depleted
                     if (newHealth <= 0)
@@ -320,16 +326,19 @@ public static partial class CivTracker
 
                         TransferTerritory(targetTile, previousCivId, civA.Id, world);
 
-                        pending.Add(new PendingEvent(EventType.SettlementConquered, targetTile, null,
+                        var conquest = new PendingEvent(EventType.SettlementConquered, targetTile, null,
                             JsonSerializer.Serialize(new SettlementConqueredPayload(
                                 attackerEntityId, attackerName,
                                 civA.Id.Value, previousCivId.Value, conqueredPop)),
                             new[] { attackerEntityId },
-                            CivId: civA.Id.Value, SettlementName: target.Name));
+                            CivId: civA.Id.Value, SettlementName: target.Name)
+                            .CausedBy(battle, CauseKind.Consequence)
+                            .Anchored(world);
+                        pending.Add(conquest);
 
                         // Conquest: transfer all artifacts held by the conquered settlement
                         TransferConquestArtifacts(world, pending, targetTile, civA.Id,
-                            attackerEntityId, attackerName);
+                            attackerEntityId, attackerName, conquest);
 
                         bool anyLeft = world.Settlements.Values.Any(s => s.CivId == previousCivId);
                         if (!anyLeft)
@@ -338,7 +347,8 @@ public static partial class CivTracker
                                 collapsedCiv.IsCollapsed = true;
                             pending.Add(new PendingEvent(EventType.CivilizationCollapsed, targetTile, null,
                                 JsonSerializer.Serialize(new CivCollapsedPayload(previousCivId.Value, "conquered")),
-                                CivId: previousCivId.Value));
+                                CivId: previousCivId.Value)
+                                .CausedBy(conquest, CauseKind.Consequence));
                         }
                     }
                 }
@@ -353,7 +363,8 @@ public static partial class CivTracker
                         false, 100));
                     pending.Add(new PendingEvent(EventType.BattleOccurred, targetTile, null, bPayload,
                         new[] { attackerEntityId },
-                        CivId: civA.Id.Value, SettlementName: target.Name));
+                        CivId: civA.Id.Value, SettlementName: target.Name)
+                        .CausedBy(civA.WarDeclaredEvents.GetValueOrDefault(enemyCivId), CauseKind.Consequence));
                 }
             }
         }
@@ -421,11 +432,12 @@ public static partial class CivTracker
         var primaryIds = new[] { raider.Id.Value };
         long[]? secondaryIds = hasDefender && defCiv2!.RulerId.Value != 0
             ? new[] { defCiv2.RulerId.Value } : null;
-        pending.Add(new PendingEvent(EventType.BattleOccurred, cmd.SettlementTile, null, payload,
+        var raidBattle = new PendingEvent(EventType.BattleOccurred, cmd.SettlementTile, null, payload,
             primaryIds, secondaryIds,
             ActorId: raider.Id.Value, ActorName: raider.Identity.Name,
             CivId: raider.CivId.IsValid ? raider.CivId.Value : 0,
-            SettlementName: settlement.Name));
+            SettlementName: settlement.Name).Anchored(world);
+        pending.Add(raidBattle);
 
         if (newHealth <= 0)
         {
@@ -468,18 +480,20 @@ public static partial class CivTracker
                 var conquestEntityIds = world.Civilizations.TryGetValue(previousCivId, out var losingCivForLink)
                     ? new[] { raider.Id.Value, losingCivForLink.FounderId.Value }
                     : new[] { raider.Id.Value };
-                pending.Add(new PendingEvent(EventType.SettlementConquered, cmd.SettlementTile, null,
+                var raidConquest = new PendingEvent(EventType.SettlementConquered, cmd.SettlementTile, null,
                     JsonSerializer.Serialize(new SettlementConqueredPayload(
                         raider.Id.Value, raider.Identity.Name,
                         raider.CivId.Value, previousCivId.Value, conqueredPop)),
                     conquestEntityIds,
                     ActorId: raider.Id.Value, ActorName: raider.Identity.Name,
-                    CivId: raider.CivId.Value, SettlementName: settlement.Name));
+                    CivId: raider.CivId.Value, SettlementName: settlement.Name)
+                    .CausedBy(raidBattle, CauseKind.Consequence).Anchored(world);
+                pending.Add(raidConquest);
 
                 // Conquest: transfer all artifacts held by the conquered settlement to the raider's civ
                 if (raider.CivId.IsValid)
                     TransferConquestArtifacts(world, pending, cmd.SettlementTile, raider.CivId,
-                        raider.Id.Value, raider.Identity.Name);
+                        raider.Id.Value, raider.Identity.Name, raidConquest);
 
                 // If the losing civ has no settlements or colonies left, it collapses.
                 bool anyLeft = losingCiv != null && (losingCiv.SettlementCount > 0 || losingCiv.ColonyCount > 0);
@@ -488,7 +502,8 @@ public static partial class CivTracker
                     if (losingCiv != null) losingCiv.IsCollapsed = true;
                     pending.Add(new PendingEvent(EventType.CivilizationCollapsed, cmd.SettlementTile, null,
                         JsonSerializer.Serialize(new CivCollapsedPayload(previousCivId.Value, "conquered")),
-                        CivId: previousCivId.Value));
+                        CivId: previousCivId.Value)
+                        .CausedBy(raidConquest, CauseKind.Consequence));
                 }
             }
             else
@@ -500,7 +515,8 @@ public static partial class CivTracker
                         settlement.FounderId.Value, raider.Id.Value, raider.Identity.Name, timesSettled)),
                     new[] { raider.Id.Value }, new[] { settlement.FounderId.Value },
                     ActorId: raider.Id.Value, ActorName: raider.Identity.Name,
-                    CivId: settlement.CivId.Value, SettlementName: settlement.Name));
+                    CivId: settlement.CivId.Value, SettlementName: settlement.Name)
+                    .CausedBy(raidBattle, CauseKind.Consequence));
             }
         }
         else
@@ -523,7 +539,7 @@ public static partial class CivTracker
         WorldState world, List<PendingEvent> pending,
         TileCoord victorTile, CivId victorCivId,
         long attackerEntityId, string attackerName,
-        int year, int uniqueSeed)
+        int year, int uniqueSeed, PendingEvent? battle = null)
     {
         var artCfg = world.SimConfig.Artifacts;
         float forgeRoll = WorldRng.FloatAt(world.WorldSeed, world.CurrentYear,
@@ -563,7 +579,8 @@ public static partial class CivTracker
             0, attackerName, "battle", quality));
         pending.Add(new PendingEvent(EventType.ArtifactCreated, victorTile, null, artPayload,
             new[] { attackerEntityId },
-            CivId: victorCivId.Value, SettlementName: world.Settlements.TryGetValue(ownerTile, out var vs) ? vs.Name : null));
+            CivId: victorCivId.Value, SettlementName: world.Settlements.TryGetValue(ownerTile, out var vs) ? vs.Name : null)
+            .CausedBy(battle?.Id, CauseKind.Opportunity));
     }
 
     /// <summary>
@@ -573,7 +590,7 @@ public static partial class CivTracker
     private static void TransferConquestArtifacts(
         WorldState world, List<PendingEvent> pending,
         TileCoord conqueredTile, CivId victorCivId,
-        long attackerEntityId, string attackerName)
+        long attackerEntityId, string attackerName, PendingEvent conquest)
     {
         var settlementArtifacts = ArtifactRegistry.InSettlement(world, conqueredTile).ToList();
         if (settlementArtifacts.Count == 0) return;
@@ -595,7 +612,8 @@ public static partial class CivTracker
             pending.Add(new PendingEvent(EventType.ArtifactTransferred, conqueredTile, null, transPayload,
                 new[] { artifact.Id.Value },
                 ActorId: attackerEntityId, ActorName: attackerName,
-                CivId: victorCivId.Value));
+                CivId: victorCivId.Value)
+                .CausedBy(conquest, CauseKind.Consequence));
         }
     }
 

@@ -80,7 +80,9 @@ public enum CauseKind
     /// <summary>Finding or learning something.</summary>
     Discovery,
     /// <summary>An outside hand: God Mode or authoring.</summary>
-    Intervention
+    Intervention,
+    /// <summary>No event caused it: old age, weather, chance. Recorded on purpose, with no edge.</summary>
+    Natural
 }
 
 public enum VerbClass

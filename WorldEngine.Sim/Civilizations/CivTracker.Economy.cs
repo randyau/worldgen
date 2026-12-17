@@ -134,7 +134,8 @@ public static partial class CivTracker
     /// transfer into/out of. See M14_ReparationsSequencingTests for the regression guard.
     /// </summary>
     internal static void ApplyWarReparations(
-        CivId winnerId, CivId loserId, int battleWinAdvantage, WorldState world, List<PendingEvent> pending)
+        CivId winnerId, CivId loserId, int battleWinAdvantage, WorldState world, List<PendingEvent> pending,
+        PendingEvent? warEnded = null)
     {
         if (battleWinAdvantage <= 0) return;
         if (!world.Civilizations.TryGetValue(winnerId, out var winner)) return;
@@ -151,6 +152,7 @@ public static partial class CivTracker
         var payload = JsonSerializer.Serialize(new WarReparationsPaidPayload(
             winner.Id.Value, winner.Name, loser.Id.Value, loser.Name, amount));
         pending.Add(new PendingEvent(EventType.WarReparationsPaid, winner.CapitalTile, null, payload,
-            CivId: winner.Id.Value));
+            CivId: winner.Id.Value)
+            .CausedBy(warEnded?.Id, CauseKind.Obligation));
     }
 }

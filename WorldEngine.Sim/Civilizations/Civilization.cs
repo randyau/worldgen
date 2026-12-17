@@ -57,6 +57,9 @@ public sealed class Civilization
     /// </summary>
     public Dictionary<CivId, int> WarsAgainst { get; } = [];
 
+    /// <summary>The WarDeclared event of each active war, keyed by enemy. Battles and the peace cite it.</summary>
+    public Dictionary<CivId, EventId> WarDeclaredEvents { get; } = [];
+
     public bool IsAtWarWith(CivId other) => WarsAgainst.ContainsKey(other);
 
     /// <summary>
