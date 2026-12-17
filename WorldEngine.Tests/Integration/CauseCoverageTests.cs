@@ -48,7 +48,6 @@ public sealed class CauseCoverageTests(ITestOutputHelper output)
         EventType.RivalryFormed,
         EventType.Negotiated,
         EventType.ArtworkCreated,
-        EventType.GoalFormed,
         EventType.GoalResolved,
         EventType.DebtIncurred,
         EventType.DebtForgiven,

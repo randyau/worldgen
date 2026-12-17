@@ -12,7 +12,7 @@ none of them repeats it.
 
 Sources: `CLAUDE.md`, `docs/roadmap.md`, `docs/codebase_map.md`, `docs/code_review_2026-12-16.md`,
 the M13–M17 phase docs, `Core/Enumerations.cs`, `Events/Payloads.cs`,
-`Persistence/CausalEdgeBuilder.cs`, `Persistence/SummaryBuilder.cs`, `Civilizations/*`,
+`Persistence/SummaryBuilder.cs`, `Civilizations/*`,
 `Organizations/*`, `World/RuinRecord.cs`, `Entities/Artifacts/Artifact.cs`,
 `Entities/Beasts/*` and `config/beasts.toml`. I verified the gaps below by grep. No sim was run.
 

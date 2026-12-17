@@ -139,7 +139,6 @@ One-line description of every non-trivial source file. Check here before running
 - `SuccessionResolver.cs` — M12 12.3: the reusable "leadership succession" kernel — a vacant seat, a pool of eligible heirs, a scoring function — generalized off Civilization onto Organization.Members/LeaderId so it can back civ rulers (today, via CharacterBehaviorPhase.KillCharacter), and from M13-M15 family heads, guild/merchant-house heads, and religious leaders, without three more bespoke succession-crisis implementations. See docs/phases/archive/m12_organization_model.md.
 
 ## WorldEngine.Sim/Persistence/
-- `CausalEdgeBuilder.cs` — Post-sim pass that infers causal relationships between events and writes them to the CausalEdges table with typed EdgeType labels.
 - `DatabaseSchema.cs` — Schema DDL for SQLite: Events, SignificanceScore, CausalEdges, CharacterSummaries, CivSummaries, Eras, SuccessionChain, Dynasties, CivTraits, yearly_metrics, LocalTileDeltas.
 - `EventStore.cs` — SQLite-backed event store. Holds a single persistent connection (required so that an in-memory database survives between calls). Implements WorldEngine.Sim.World.IHistoryGraphReadOnly.
 - `HistoryQueryService.cs` — SQLite-backed implementation of WorldEngine.Sim.World.IHistoryQuery. Queries pre-indexed summary tables built by WorldEngine.Sim.Persistence.SummaryBuilder. Maintains small in-memory caches for frequently accessed civs and characters (≤20 entries each, LRU-evict). Obtain via WorldEngine.Sim.Persistence.EventStore.GetHistoryQuery.

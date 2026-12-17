@@ -64,7 +64,8 @@ public sealed class Tier2BehaviorPhase
         foreach (var dead in deadTier2)
         {
             var mourners = new List<(EntityId, float)>();
-            GoalManager.ApplyGriefToMourners(dead.Id, dead.Name, world, _cfg, mourners, pending);
+            GoalManager.ApplyGriefToMourners(dead.Id, dead.Name, world, _cfg, mourners, pending,
+                _deathEvents.GetValueOrDefault(dead.Id));
             foreach (var (mournerId, _) in mourners)
             {
                 if (world.GetEntity(mournerId) is Tier1Character mourner && mourner.IsAlive)
@@ -136,7 +137,7 @@ public sealed class Tier2BehaviorPhase
             _deathEvents[c.Id] = died.Id!.Value;
 
             // Artifact inheritance — transfer or lose owned artifacts on death
-            HandleTier2ArtifactInheritance(c, world, pending);
+            HandleTier2ArtifactInheritance(c, world, pending, died.Id!.Value);
 
             // Emit DismissedFromRole when a Tier 2 specialist dies — their role ends with them.
             var dismissPayload = JsonSerializer.Serialize(new SpecialistDismissedPayload(
@@ -149,7 +150,7 @@ public sealed class Tier2BehaviorPhase
     }
 
     private void HandleTier2ArtifactInheritance(
-        Tier2Character c, WorldState world, List<PendingEvent> pending)
+        Tier2Character c, WorldState world, List<PendingEvent> pending, EventId deathEventId)
     {
         var ownedArtifacts = ArtifactRegistry.OwnedByCharacter(world, c.Id).ToList();
         if (ownedArtifacts.Count == 0) return;
@@ -188,7 +189,8 @@ public sealed class Tier2BehaviorPhase
                 artifact.Id.Value, artifact.Name, fromOwner, toOwnerDesc, "inheritance"));
             pending.Add(new PendingEvent(EventType.ArtifactTransferred, c.Location, null, transPayload,
                 new[] { artifact.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Name));
+                ActorId: c.Id.Value, ActorName: c.Name)
+                .CausedBy(deathEventId, CauseKind.Succession));
         }
     }
 
@@ -284,7 +286,7 @@ public sealed class Tier2BehaviorPhase
                     c.Id.Value, c.Name, "masterwork", quality));
                 pending.Add(new PendingEvent(EventType.ArtifactCreated, c.Location, null, artPayload,
                     new[] { c.Id.Value },
-                    ActorId: c.Id.Value, ActorName: c.Name));
+                    ActorId: c.Id.Value, ActorName: c.Name).Natural()); // an exceptional roll of craft, no event behind it
             }
         }
         return true;

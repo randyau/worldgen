@@ -306,7 +306,6 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         SummaryBuilder.BuildSuccessionChain(_conn);
         SummaryBuilder.BuildDynasties(_conn);
         SummaryBuilder.BuildEras(_conn);
-        CausalEdgeBuilder.BuildCausalEdges(_conn);
         SignificanceRescoringPass.Run(_conn);
         Interlocked.Increment(ref _summaryVersion);
     }

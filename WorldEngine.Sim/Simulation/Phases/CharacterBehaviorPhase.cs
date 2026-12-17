@@ -122,15 +122,15 @@ public sealed class CharacterBehaviorPhase
         foreach (var (deadId, deadName) in deathsThisTick)
         {
             var mourners = new List<(EntityId, float)>();
-            GoalManager.ApplyGriefToMourners(deadId, deadName, world, _cfg, mourners, pending);
+            EventId deathEventId = deathEventIndex.TryGetValue(deadId.Value, out int deathLookup)
+                ? pending[deathLookup].Id ?? default : default;
+            GoalManager.ApplyGriefToMourners(deadId, deadName, world, _cfg, mourners, pending, deathEventId);
             if (mourners.Count == 0) continue;
 
             // Amend the CharacterDied event to also reference mourner IDs
-            EventId deathEventId = default;
             if (deathEventIndex.TryGetValue(deadId.Value, out int deathIdx))
             {
                 var deathEv = pending[deathIdx];
-                deathEventId = deathEv.Id ?? default;
                 var ids = (deathEv.PrimaryEntityIds ?? Array.Empty<long>()).ToList();
                 ids.AddRange(mourners.Select(m => m.Item1.Value));
                 pending[deathIdx] = deathEv with { PrimaryEntityIds = ids };
@@ -499,10 +499,10 @@ public sealed class CharacterBehaviorPhase
         pending.Add(died);
 
         // Artifact inheritance — transfer or lose owned artifacts on death
-        HandleArtifactInheritanceOnDeath(c, world, pending);
+        HandleArtifactInheritanceOnDeath(c, world, pending, died.Id!.Value);
 
         // Heroic-death forging: legendary (high-skill) characters who die in combat may forge an artifact
-        TryHeroicDeathForge(c, cause, world, pending);
+        TryHeroicDeathForge(c, cause, world, pending, died.Id!.Value);
 
         // Handle succession when a civ member dies
         if (c.CivId.IsValid
@@ -846,7 +846,8 @@ public sealed class CharacterBehaviorPhase
     /// to forge an artifact owned by the fallen's settlement (or lost if no settlement).
     /// </summary>
     internal void TryHeroicDeathForge(
-        Tier1Character c, string cause, WorldState world, List<PendingEvent> pending)
+        Tier1Character c, string cause, WorldState world, List<PendingEvent> pending,
+        EventId deathEventId = default)
     {
         // Only trigger for combat/wound deaths of high-skill characters
         bool isCombatDeath = cause.Contains("wound") || cause.Contains("killed") || cause.Contains("slain");
@@ -896,7 +897,8 @@ public sealed class CharacterBehaviorPhase
         pending.Add(new PendingEvent(EventType.ArtifactCreated, c.Location, null, artPayload,
             new[] { c.Id.Value },
             ActorId: c.Id.Value, ActorName: c.Identity.Name,
-            CivId: c.CivId.IsValid ? c.CivId.Value : 0));
+            CivId: c.CivId.IsValid ? c.CivId.Value : 0)
+            .CausedBy(deathEventId, CauseKind.Consequence));
     }
 
     // ─── Artifact inheritance on death ───────────────────────────────────────
@@ -907,7 +909,7 @@ public sealed class CharacterBehaviorPhase
     /// Emits ArtifactTransferred for each artifact affected.
     /// </summary>
     private void HandleArtifactInheritanceOnDeath(
-        Tier1Character c, WorldState world, List<PendingEvent> pending)
+        Tier1Character c, WorldState world, List<PendingEvent> pending, EventId deathEventId = default)
     {
         var ownedArtifacts = ArtifactRegistry.OwnedByCharacter(world, c.Id).ToList();
         if (ownedArtifacts.Count == 0) return;
@@ -950,7 +952,8 @@ public sealed class CharacterBehaviorPhase
                 artifact.Id.Value, artifact.Name, fromOwner, toOwnerDesc, "inheritance"));
             pending.Add(new PendingEvent(EventType.ArtifactTransferred, c.Location, null, transPayload,
                 new[] { artifact.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name)
+                .CausedBy(deathEventId, CauseKind.Succession));
         }
     }
 

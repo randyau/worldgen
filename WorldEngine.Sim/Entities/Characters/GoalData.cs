@@ -91,6 +91,9 @@ public sealed class GoalData
     /// </summary>
     public ArtifactId CovetedArtifactId { get; set; }
 
+    /// <summary>The GoalFormed event for this goal, if one was recorded; its resolution cites it.</summary>
+    public EventId FormedEventId { get; set; }
+
     /// <summary>A new goal to found a settlement, formed on <paramref name="tick"/>.</summary>
     public static GoalData FoundCity(long tick, float priority, float intensity = 0f) => new()
     {

@@ -261,7 +261,8 @@ public static partial class CivTracker
 
             if (best == null) continue;
 
-            best.Goals.Add(GoalData.FoundCity(world.CurrentTick, bestAmbition * 0.9f, bestAmbition));
+            var delegatedGoal = GoalData.FoundCity(world.CurrentTick, bestAmbition * 0.9f, bestAmbition);
+            best.Goals.Add(delegatedGoal);
 
             // Log as a GoalFormed event so it appears in the history graph
             var payload = System.Text.Json.JsonSerializer.Serialize(new
@@ -272,10 +273,12 @@ public static partial class CivTracker
                 Priority = bestAmbition,
                 Outcome = "delegated_by_ruler"
             });
-            pending.Add(new PendingEvent(EventType.GoalFormed, best.Location, null, payload,
+            var delegated = new PendingEvent(EventType.GoalFormed, best.Location, null, payload,
                 new[] { best.Id.Value },
                 ActorId: best.Id.Value, ActorName: best.Identity.Name,
-                CivId: civ.Id.Value));
+                CivId: civ.Id.Value).Natural().Anchored(world); // the ruler's own ambition, no event behind it
+            delegatedGoal.FormedEventId = delegated.Id!.Value;
+            pending.Add(delegated);
         }
     }
 

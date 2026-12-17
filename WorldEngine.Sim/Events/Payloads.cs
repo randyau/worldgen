@@ -123,7 +123,7 @@ internal sealed record SettlementAbandonedPayload(
 
 /// <summary>
 /// Snapshot of the three structural factors that contributed to this outbreak (D4).
-/// Allows CausalEdgeBuilder and narrative systems to attribute siege→plague, famine→plague, etc.
+/// Allows narrative systems to attribute siege→plague, famine→plague, etc.
 /// </summary>
 internal sealed record DiseaseOutbreakPayload(
     int   Population,

@@ -250,7 +250,7 @@ public enum EventType
     WarReparationsPaid      = 3509,
     // A Guild's Leader seat changes hands via SuccessionResolver.SelectSuccessor (unmodified —
     // see the M12 audit note this milestone is bound by). Distinct from SuccessionOccurred (civ
-    // ruler succession) because SummaryBuilder/CausalEdgeBuilder parse that event's payload
+    // ruler succession) because SummaryBuilder parses that event's payload
     // assuming civ-specific fields (CivId, RulerOrdinal) that don't apply to a Guild.
     GuildLeadershipTransferred = 3510,
 

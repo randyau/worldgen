@@ -16,8 +16,8 @@ public static class GoalManager
     // Salt for covet goal formation RNG — distinct from other decision salts
     private const int SaltCovet = 701;
 
-    public static void UpdateGoals(
-        Tier1Character c, IWorldStateReadOnly world, long currentTick,
+    private static void UpdateStandardGoals(
+        Tier1Character c, WorldState world, long currentTick,
         CharacterSimConfig cfg, List<PendingEvent> pending)
     {
         // 1. Track notable goals before pruning so we can log completions and abandonments.
@@ -26,7 +26,7 @@ public static class GoalManager
         foreach (var g in notableGoalsToCheck)
         {
             if (g.IsComplete)
-                pending.Add(MakeGoalEvent(EventType.GoalResolved, c, g, "completed"));
+                pending.Add(MakeGoalEvent(EventType.GoalResolved, c, g, "completed").CausedBy(g.FormedEventId, CauseKind.Consequence));
         }
 
         // Inner-life goals (Bond, Create) get a much longer stale window than tactical goals.
@@ -106,7 +106,7 @@ public static class GoalManager
         foreach (var g in goalsToRemove)
         {
             if (!g.IsComplete && GoalTypeTraits.IsNotable(g.Type) && g.Progress < 0.95f)
-                pending.Add(MakeGoalEvent(EventType.GoalResolved, c, g, "abandoned"));
+                pending.Add(MakeGoalEvent(EventType.GoalResolved, c, g, "abandoned").CausedBy(g.FormedEventId, CauseKind.Consequence));
         }
 
         c.Goals.RemoveAll(goalsToRemove.Contains);
@@ -197,7 +197,7 @@ public static class GoalManager
                 };
                 c.Goals.Add(bondGoal);
                 activeDiscretionaryGoals++;
-                pending.Add(MakeGoalEvent(EventType.GoalFormed, c, bondGoal));
+                pending.Add(FormedEvent(c, bondGoal, world));
 
                 // M13.8.2: a Tier2 companion just became the target of a Bond goal — Notability.
                 if (world.GetEntity(companion.Value) is Tier2Character bondedT2)
@@ -221,7 +221,7 @@ public static class GoalManager
             };
             c.Goals.Add(createGoal);
             activeDiscretionaryGoals++;
-            pending.Add(MakeGoalEvent(EventType.GoalFormed, c, createGoal));
+            pending.Add(FormedEvent(c, createGoal, world));
         }
 
         // BuildImprovement goal: hard-working civ members on unimproved territory tiles claim one to build on.
@@ -266,7 +266,7 @@ public static class GoalManager
                         };
                         c.Goals.Add(buildGoal);
                         activeDiscretionaryGoals++;
-                        pending.Add(MakeGoalEvent(EventType.GoalFormed, c, buildGoal));
+                        pending.Add(FormedEvent(c, buildGoal, world));
                     }
                 }
             }
@@ -294,7 +294,7 @@ public static class GoalManager
                 };
                 c.Goals.Add(huntGoal);
                 activeDiscretionaryGoals++;
-                pending.Add(MakeGoalEvent(EventType.GoalFormed, c, huntGoal));
+                pending.Add(FormedEvent(c, huntGoal, world));
             }
         }
 
@@ -362,9 +362,11 @@ public static class GoalManager
                     c.Id.Value, c.Identity.Name,
                     covetGoal.Type.ToString(), covetGoal.Object.ToString(),
                     artifact.Id.Value, intensity, "formed"));
-                pending.Add(new PendingEvent(EventType.GoalFormed, c.Location, null, covetPayload,
+                var covetFormed = new PendingEvent(EventType.GoalFormed, c.Location, null, covetPayload,
                     new[] { c.Id.Value },
-                    ActorId: c.Id.Value, ActorName: c.Identity.Name));
+                    ActorId: c.Id.Value, ActorName: c.Identity.Name).Anchored(world);
+                covetGoal.FormedEventId = covetFormed.Id!.Value;
+                pending.Add(covetFormed);
 
                 // covet→conflict seam: when the coveted artifact is owned by another character
                 // or settlement, the covetGoal (with its Priority and Intensity) is already
@@ -390,18 +392,16 @@ public static class GoalManager
     }
 
     /// <summary>
-    /// WorldState overload of UpdateGoals that additionally handles artifact claims.
+    /// Runs the standard goal logic, then handles artifact claims.
     /// When a character with an active CovetArtifact goal is co-located with the coveted
     /// artifact and it is currently Lost, the character claims it immediately.
-    /// This overload is preferred by C# over the IWorldStateReadOnly version when a
-    /// WorldState is passed (as in CharacterBehaviorPhase).
     /// </summary>
     public static void UpdateGoals(
         Tier1Character c, WorldState world, long currentTick,
         CharacterSimConfig cfg, List<PendingEvent> pending)
     {
         // Run all standard goal logic first (including covet formation above)
-        UpdateGoals(c, (IWorldStateReadOnly)world, currentTick, cfg, pending);
+        UpdateStandardGoals(c, world, currentTick, cfg, pending);
 
         // Artifact claim: if a coveted artifact is Lost and co-located with the character,
         // claim it immediately. Ownership transfer requires WorldState (mutable).
@@ -430,7 +430,8 @@ public static class GoalManager
                 artifact.Id.Value, artifact.Name, fromDesc, newOwner.Describe(), "claim"));
             pending.Add(new PendingEvent(EventType.ArtifactTransferred, c.Location, null, transferPayload,
                 new[] { c.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name)
+                .CausedBy(covetGoal.FormedEventId, CauseKind.Opportunity));
 
             // Complete the covet goal and emit GoalResolved
             covetGoal.IsComplete = true;
@@ -441,7 +442,8 @@ public static class GoalManager
                 artifact.Id.Value, covetGoal.Intensity, "completed"));
             pending.Add(new PendingEvent(EventType.GoalResolved, c.Location, null, resolvePayload,
                 new[] { c.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name)
+                .CausedBy(covetGoal.FormedEventId, CauseKind.Consequence));
 
             break; // claim at most one artifact per tick
         }
@@ -472,7 +474,8 @@ public static class GoalManager
                 artifact.Id.Value, covetGoal.Intensity, "completed"));
             pending.Add(new PendingEvent(EventType.GoalResolved, c.Location, null, resolvePayload,
                 new[] { c.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name)
+                .CausedBy(covetGoal.FormedEventId, CauseKind.Consequence));
 
             break; // purchase at most one artifact per tick
         }
@@ -553,7 +556,8 @@ public static class GoalManager
     /// </summary>
     public static void ApplyGriefToMourners(
         EntityId deadId, string deadName, WorldState world, CharacterSimConfig cfg,
-        List<(EntityId MournerId, float Intensity)> output, List<PendingEvent> pending)
+        List<(EntityId MournerId, float Intensity)> output, List<PendingEvent> pending,
+        EventId deathEventId = default)
     {
         foreach (var c in world.Entities.Characters)
         {
@@ -601,7 +605,7 @@ public static class GoalManager
                     StaleSince = (int)world.CurrentTick
                 };
                 c.Goals.Add(avengeGoal);
-                pending.Add(MakeGoalEvent(EventType.GoalFormed, c, avengeGoal));
+                pending.Add(FormedEvent(c, avengeGoal, world, deathEventId, CauseKind.Retaliation));
             }
 
             output.Add((c.Id, intensity));
@@ -656,6 +660,20 @@ public static class GoalManager
             new[] { mourner.Id.Value }, new[] { deadId.Value },
             ActorId: mourner.Id.Value, ActorName: mourner.Identity.Name)
             .CausedBy(deathEventId, CauseKind.Grief));
+    }
+
+    /// <summary>
+    /// The GoalFormed event for <paramref name="g"/>, anchored so its resolution can cite it, with
+    /// the goal remembering its id. Without a cause it is Natural: the goal arose from the
+    /// character's own needs and temperament, not from an event.
+    /// </summary>
+    private static PendingEvent FormedEvent(
+        Tier1Character c, GoalData g, WorldState world,
+        EventId causeId = default, CauseKind kind = CauseKind.Natural)
+    {
+        var formed = MakeGoalEvent(EventType.GoalFormed, c, g).Anchored(world);
+        g.FormedEventId = formed.Id!.Value;
+        return causeId.Value > 0 ? formed.CausedBy(causeId, kind) : formed.Natural();
     }
 
     private static PendingEvent MakeGoalEvent(EventType type, Tier1Character c, GoalData g, string outcome = "formed")

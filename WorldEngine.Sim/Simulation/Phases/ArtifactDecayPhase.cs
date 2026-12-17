@@ -55,7 +55,7 @@ public static class ArtifactDecayPhase
             var payload = JsonSerializer.Serialize(new ArtifactDestroyedPayload(
                 id.Value, artifact.Name, cause));
             pending.Add(new PendingEvent(EventType.ArtifactDestroyed, loc, null, payload,
-                new[] { id.Value }));
+                new[] { id.Value }).Natural()); // decay and attrition
         }
     }
 }
