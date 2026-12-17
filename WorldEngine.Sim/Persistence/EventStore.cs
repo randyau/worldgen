@@ -63,6 +63,30 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
     }
 
     /// <summary>
+    /// For each event type: how many events were recorded and how many of them have a recorded
+    /// cause. Used by the cause-coverage test and balance reports.
+    /// </summary>
+    public IReadOnlyList<CauseCoverageRow> CauseCoverage()
+    {
+        // Only edges written at emit time carry a CauseKind label; the after-the-run guesses
+        // (CausalEdgeBuilder) use other labels and must not count as a recorded cause.
+        var kinds = Enum.GetNames<CauseKind>().Where(n => n != nameof(CauseKind.None)).ToArray();
+        return _conn.Query<CauseCoverageRow>("""
+            SELECT e.TypeName AS TypeName,
+                   COUNT(*)   AS Total,
+                   SUM(CASE WHEN EXISTS (SELECT 1 FROM CausalEdges c
+                                         WHERE c.SuccessorId = e.Id AND c.EdgeType IN @kinds)
+                            THEN 1 ELSE 0 END) AS Caused
+            FROM Events e
+            GROUP BY e.TypeName
+            ORDER BY e.TypeName;
+            """, new { kinds }).ToList();
+    }
+
+    /// <summary>Highest event id in the history, or 0 when it is empty.</summary>
+    public long MaxEventId() => _conn.ExecuteScalar<long>("SELECT COALESCE(MAX(Id), 0) FROM Events;");
+
+    /// <summary>
     /// Removes history recorded after a save point, so a loaded world and its history agree.
     /// <paramref name="savedTick"/> is the save's <c>CurrentTick</c>, i.e. the first tick not yet run.
     /// </summary>
@@ -136,6 +160,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         {
             long id = _conn.ExecuteScalar<long>(_insertEventSql, new
             {
+                Id               = ev.Id.Value == 0 ? (long?)null : ev.Id.Value,
                 Type             = (int)ev.Type,
                 ev.TypeName,
                 ev.Domain,
@@ -165,7 +190,12 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
             long evId = result[i].Id.Value;
             if (pe.CauseEventId is { } causeId && causeId.Value > 0)
                 _conn.Execute(_insertEdgeSql,
-                    new { PredecessorId = causeId.Value, SuccessorId = evId }, tx);
+                    new
+                    {
+                        PredecessorId = causeId.Value,
+                        SuccessorId   = evId,
+                        EdgeType      = pe.Cause == CauseKind.None ? null : pe.Cause.ToString()
+                    }, tx);
         }
 
         for (int i = 0; i < batch.Count; i++)
@@ -201,6 +231,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         {
             long id = _conn.ExecuteScalar<long>(_insertEventSql, new
             {
+                Id               = (long?)null,
                 Type             = (int)ev.Type,
                 ev.TypeName,
                 ev.Domain,
@@ -230,19 +261,19 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
 
     private const string _insertEventSql = """
         INSERT INTO Events
-            (Type, TypeName, Domain, Year, Season, Tick, LocationX, LocationY,
+            (Id, Type, TypeName, Domain, Year, Season, Tick, LocationX, LocationY,
              TierInvolvement, VerbClass, PopulationImpact, IsFirstOfKind, IsGodMode,
              ActorId, ActorName, CivId, SettlementName, PayloadJson, SignificanceScore)
         VALUES
-            (@Type, @TypeName, @Domain, @Year, @Season, @Tick, @LocationX, @LocationY,
+            (@Id, @Type, @TypeName, @Domain, @Year, @Season, @Tick, @LocationX, @LocationY,
              @TierInvolvement, @VerbClass, @PopulationImpact, @IsFirstOfKind, @IsGodMode,
              @ActorId, @ActorName, @CivId, @SettlementName, @PayloadJson, @SignificanceScore);
         SELECT last_insert_rowid();
         """;
 
     private const string _insertEdgeSql = """
-        INSERT OR IGNORE INTO CausalEdges (PredecessorId, SuccessorId)
-        SELECT @PredecessorId, @SuccessorId
+        INSERT OR IGNORE INTO CausalEdges (PredecessorId, SuccessorId, EdgeType)
+        SELECT @PredecessorId, @SuccessorId, @EdgeType
         WHERE EXISTS (SELECT 1 FROM Events WHERE Id = @PredecessorId);
         """;
 
@@ -255,7 +286,7 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
     {
         using var tx = _conn.BeginTransaction();
         foreach (var (pred, succ) in edges)
-            _conn.Execute(_insertEdgeSql, new { PredecessorId = pred, SuccessorId = succ }, tx);
+            _conn.Execute(_insertEdgeSql, new { PredecessorId = pred, SuccessorId = succ, EdgeType = (string?)null }, tx);
         tx.Commit();
     }
 
@@ -599,3 +630,6 @@ public sealed class EventStore : IHistoryGraphReadOnly, IDisposable
         public string PayloadJson { get; init; } = "{}";
     }
 }
+
+/// <summary>Recorded events of one type, and how many of them name a cause.</summary>
+public sealed record CauseCoverageRow(string TypeName, long Total, long Caused);

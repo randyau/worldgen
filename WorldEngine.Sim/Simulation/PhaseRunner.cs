@@ -208,13 +208,14 @@ public sealed class PhaseRunner
 
             bool isFirst = !_eventCache.ContainsType(pe.Type);
             var (tier, impact) = SignificanceClassifier.Classify(pe.Type, pe.PayloadJson, isFirst);
-            if (!_gate.ShouldRecord(pe.Type, tier)) continue;
+            // Anchors are cited as causes by later events, so they are kept whatever their tier.
+            if (!_gate.ShouldRecord(pe.Type, tier, isGodMode: pe.IsCauseAnchor)) continue;
             // Mark now: the cache itself is only filled when the write batch flushes, many ticks on.
             _eventCache.MarkSeen(pe.Type);
 
             var ev = new SimEvent
             {
-                Id               = new EventId(0),
+                Id               = pe.Id ?? world.ReserveEventId(),
                 Type             = pe.Type,
                 TypeName         = pe.Type.ToString(),
                 Domain           = GetEventDomain(pe.Type),

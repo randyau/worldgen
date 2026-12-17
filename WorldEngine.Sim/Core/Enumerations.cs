@@ -48,6 +48,41 @@ public enum EventTier
     Headline   = 3
 }
 
+/// <summary>
+/// Why one event led to another: the label on a causal edge. One value per edge; an event has one
+/// primary cause (M17.5). <see cref="None"/> is only for events with no recorded cause.
+/// </summary>
+public enum CauseKind
+{
+    None = 0,
+    /// <summary>Paying back an earlier harm: revenge, avenging a death.</summary>
+    Retaliation,
+    /// <summary>A seat was vacated and filled.</summary>
+    Succession,
+    /// <summary>Carried over from a predecessor: a grudge, debt, stance or claim.</summary>
+    Inheritance,
+    /// <summary>An insult, raid, border incident or threat started it.</summary>
+    Provocation,
+    /// <summary>A direct, physical or mechanical result of the earlier event.</summary>
+    Consequence,
+    /// <summary>The earlier event opened a chance that was taken.</summary>
+    Opportunity,
+    /// <summary>Pressure forced it: famine, disaster, plague, ruin.</summary>
+    Desperation,
+    /// <summary>A debt, oath, alliance or other bond demanded it.</summary>
+    Obligation,
+    /// <summary>Belief drove it: conversion, schism, persecution, pilgrimage.</summary>
+    Faith,
+    /// <summary>Someone's drive for power, wealth or fame produced it.</summary>
+    Ambition,
+    /// <summary>Mourning or loss.</summary>
+    Grief,
+    /// <summary>Finding or learning something.</summary>
+    Discovery,
+    /// <summary>An outside hand: God Mode or authoring.</summary>
+    Intervention
+}
+
 public enum VerbClass
 {
     Creation = 0, Destruction = 1, Transformation = 2,

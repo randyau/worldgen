@@ -13,7 +13,7 @@ public static class WorldStateSaver
     private const string MetaFile      = "meta.json";
     private const string StateFile     = "state.bin";
     private const string ConfigSubDir  = "config_snapshot";
-    public  const string FormatVersion = "3.7";
+    public  const string FormatVersion = "3.8";
 
     // ── Save ─────────────────────────────────────────────────────────────────
 

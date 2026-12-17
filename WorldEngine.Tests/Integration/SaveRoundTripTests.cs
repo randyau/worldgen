@@ -88,6 +88,15 @@ public class SaveRoundTripTests
     }
 
     [Fact]
+    public void ReloadedWorld_KeepsEventIdCounter()
+    {
+        var world = BuildHistory();
+        world.NextEventId = 777;
+
+        Reload(world).NextEventId.Should().Be(777);
+    }
+
+    [Fact]
     public void ReloadedWorld_SavesIdentically_AndKeepsTileChanges()
     {
         var world = BuildHistory();

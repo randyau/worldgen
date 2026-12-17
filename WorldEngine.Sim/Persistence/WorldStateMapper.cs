@@ -98,7 +98,8 @@ internal static class WorldStateMapper
             Artifacts:                   MapArtifacts(w),
             Tiles:                       MapTiles(w.TileGrid),
             LastAnnualTickYear:          w.LastAnnualTickYear,
-            NextArtifactId:              w.NextArtifactId);
+            NextArtifactId:              w.NextArtifactId,
+            NextEventId:                 w.NextEventId);
     }
 
     private static byte[] MapTiles(TileGrid grid)
@@ -622,6 +623,8 @@ internal static class WorldStateMapper
                     RuinOriginCivId:          a.RuinOriginCivId,
                     RuinOriginYear:           a.RuinOriginYear);
             }
+
+        world.NextEventId = dto.NextEventId ?? 1;
 
         // Older saves have no counter; continue past the highest id they hold.
         world.NextArtifactId = dto.NextArtifactId

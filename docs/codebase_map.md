@@ -125,6 +125,7 @@ One-line description of every non-trivial source file. Check here before running
 - `UtilityScorer.cs` — Scores candidate actions for a Tier 1 character and selects one via softmax. Holds pre-baked lookup tables (goal→action affinity, action need-weights) built once at construction from WorldEngine.Sim.Config.UtilityAffinityConfig.
 
 ## WorldEngine.Sim/Events/
+- `CausePolicy.cs` — Whether an event type is allowed to have no recorded cause. The default is that every event cites what caused it; only types listed here as roots are exempt, each with the reason. A new event type is therefore "must have a cause" until someone decides otherwise on purpose.
 - `EventCatalog.cs` — The table of every WorldEngine.Sim.Core.EventType.
 - `EventGate.cs` — Pre-write gate deciding whether an event is recorded to the history log. God Mode events are always recorded; otherwise suppressed types and sub-minimum-tier events are dropped.
 - `SignificanceClassifier.cs` — Maps a (type, payload, isFirstOfKind) tuple to an WorldEngine.Sim.Core.EventTier and WorldEngine.Sim.Core.PopulationImpact. The final tier is the max of the verb-class floor and the impact-derived tier, bumped one level when the event is first of its kind.

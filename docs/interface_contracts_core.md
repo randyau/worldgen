@@ -1,4 +1,4 @@
-<!-- contract-snapshot-hash: d78d54f0d5e269a0 -->
+<!-- contract-snapshot-hash: fec6ac3390fb4341 -->
 # Interface Contracts — Core Interfaces
 **Parent:** `interface_contracts.md` | **Version:** 0.9 | **Status:** living document, kept current via SCIP-verified snapshots
 
@@ -13,7 +13,8 @@ Produced by any sim phase. Consumed by Phase 7 (EventGeneration) which enriches 
 ```csharp
 /// <summary>
 /// Lightweight event record produced during simulation phases.
-/// Phase 7 assigns Id, Year, Season, Tick, runs significance classification,
+/// Event ids are sim-owned (WorldState.NextEventId): reserved at creation via Anchored(world) when
+/// a later event will cite this one, otherwise taken at classification. Phase 7 assigns Year, Season, Tick, runs significance classification,
 /// applies the event gate, and writes to SQLite + EventCache.
 /// PrimaryEntityIds / SecondaryEntityIds map to EventEntities rows with Role='Primary'/'Secondary'.
 /// ActorId, ActorName, CivId, SettlementName are written directly to denormalized Events columns.
@@ -21,14 +22,17 @@ Produced by any sim phase. Consumed by Phase 7 (EventGeneration) which enriches 
 public sealed record PendingEvent(
     EventType Type,
     TileCoord? Location,
-    EventId? CauseEventId,                          // null = root event; set = CausalEdge will be created
+    EventId? CauseEventId,                          // null = root event; set = CausalEdge (labelled by Cause) will be created
     string PayloadJson,
     IReadOnlyList<long>? PrimaryEntityIds   = null, // entity IDs with Role='Primary'
     IReadOnlyList<long>? SecondaryEntityIds = null, // entity IDs with Role='Secondary'
     long     ActorId        = 0,                    // denormalized primary actor ID
     string?  ActorName      = null,                 // denormalized primary actor name
     long     CivId          = 0,                    // denormalized civ association
-    string?  SettlementName = null                  // denormalized settlement name
+    string?  SettlementName = null,                 // denormalized settlement name
+    EventId? Id             = null,                 // reserved id (see Anchored); null = assigned at classification
+    CauseKind Cause         = CauseKind.None,       // label on the causal edge written for CauseEventId
+    bool     IsCauseAnchor  = false                 // always recorded; later events cite it via CausedBy
 );
 ```
 

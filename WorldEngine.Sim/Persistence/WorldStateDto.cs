@@ -90,7 +90,9 @@ public sealed record WorldStateDto(
     // Tiles: raw TileData, row-major. The sim changes tiles, so the seed alone cannot rebuild them.
     byte[]?                                          Tiles = null,
     int                                              LastAnnualTickYear = 0,
-    long?                                            NextArtifactId = null
+    long?                                            NextArtifactId = null,
+    // Added in format 3.8: the sim owns event ids.
+    long?                                            NextEventId = null
 );
 
 // ─── Environment ──────────────────────────────────────────────────────────────

@@ -545,6 +545,8 @@ public sealed class Game1 : Game
             _eventStore.Reset();
         else
             _eventStore.TruncateAfter(world.CurrentTick, world.CurrentYear);
+        // Never hand out an id the history already holds.
+        world.NextEventId = Math.Max(world.NextEventId, _eventStore.MaxEventId() + 1);
         _historyQuery = _eventStore.GetHistoryQuery();
 
         var eventCache = new EventCache(simCfg.Events.RecentEventCacheSize);

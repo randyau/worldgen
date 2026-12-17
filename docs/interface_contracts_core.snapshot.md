@@ -17,8 +17,14 @@ public sealed record PendingEvent(
     long ActorId = 0,
     string? ActorName = null,
     long CivId = 0,
-    string? SettlementName = null
-);
+    string? SettlementName = null,
+    EventId? Id = null,
+    CauseKind Cause = CauseKind.None,
+    bool IsCauseAnchor = false
+)
+    public PendingEvent Anchored(WorldState world) =>
+    public PendingEvent CausedBy(PendingEvent cause, CauseKind kind) =>
+    public PendingEvent CausedBy(EventId causeId, CauseKind kind) =>
 ```
 
 ## IEntity
@@ -125,4 +131,4 @@ public sealed class StateCache
 }
 ```
 
-<!-- content-hash: d78d54f0d5e269a0 -->
+<!-- content-hash: fec6ac3390fb4341 -->

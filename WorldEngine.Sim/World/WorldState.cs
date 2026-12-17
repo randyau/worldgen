@@ -62,6 +62,15 @@ public sealed class WorldState : IWorldStateReadOnly
     public Dictionary<ArtifactId, Artifact>        Artifacts       { get; } = new();
     /// <summary>Id the next artifact will take. Saved with the world, so ids survive a reload.</summary>
     public long NextArtifactId { get; set; } = 1;
+
+    /// <summary>
+    /// Id the next recorded event will take. The sim, not the database, owns event ids (M17.5), so
+    /// an event can be linked to as a cause before it is written. Saved with the world.
+    /// </summary>
+    public long NextEventId { get; set; } = 1;
+
+    /// <summary>Takes the next event id. Ids are never reused, so a skipped one is just a gap.</summary>
+    public EventId ReserveEventId() => new(NextEventId++);
     public RelationshipGraph                       Relationships   { get; } = new();
     public int NextCivId { get; set; } = 1;
 
