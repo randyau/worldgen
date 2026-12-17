@@ -515,7 +515,8 @@ public sealed class Tier2BehaviorPhase
             orgId.Value, guildName, promoted.Id.Value, promoted.Identity.Name, homeTile.X, homeTile.Y));
         pending.Add(new PendingEvent(EventType.GuildFormed, homeTile, null, payload,
             new[] { promoted.Id.Value },
-            ActorId: promoted.Id.Value, ActorName: promoted.Identity.Name));
+            ActorId: promoted.Id.Value, ActorName: promoted.Identity.Name)
+            .Natural()); // a wealthy merchant's initiative
     }
 
     // ─── M14 14.2 — persistent trade routes / caravan transit ──────────────────────────────────
@@ -577,12 +578,16 @@ public sealed class Tier2BehaviorPhase
         var key = TradeRouteKey.Of(cmd.TileA, cmd.TileB);
         if (world.TradeRoutes.ContainsKey(key)) return; // already exists — nothing to do
 
-        world.TradeRoutes[key] = new TradeRoute(key, world.CurrentYear);
+        var newRoute = new TradeRoute(key, world.CurrentYear);
+        world.TradeRoutes[key] = newRoute;
 
         var payload = JsonSerializer.Serialize(new TradeRouteFormedPayload(
             key.TileA.X, key.TileA.Y, key.TileB.X, key.TileB.Y, Reopened: false));
-        pending.Add(new PendingEvent(EventType.TradeRouteFormed, key.TileA, null, payload,
-            new[] { cmd.MerchantId.Value }, ActorId: cmd.MerchantId.Value));
+        var formed = new PendingEvent(EventType.TradeRouteFormed, key.TileA, null, payload,
+            new[] { cmd.MerchantId.Value }, ActorId: cmd.MerchantId.Value)
+            .Natural().Anchored(world); // a merchant's initiative
+        newRoute.LastEventId = formed.Id!.Value;
+        pending.Add(formed);
     }
 
     /// <summary>
@@ -600,13 +605,13 @@ public sealed class Tier2BehaviorPhase
 
             if (route.Status == TradeRouteStatus.Active && (endpointsGone || atWar))
             {
-                SeverRoute(route, tick, endpointsGone ? "settlement-lost" : "war", pending);
+                SeverRoute(route, tick, endpointsGone ? "settlement-lost" : "war", pending, world);
             }
             else if (route.Status == TradeRouteStatus.Severed && !endpointsGone && !atWar
                      && route.SeveredSinceTick >= 0
                      && tick - route.SeveredSinceTick >= cfg.TradeRouteReopenCooldownTicks)
             {
-                ReopenRoute(route, pending);
+                ReopenRoute(route, pending, world);
             }
 
             if (!endpointsGone && route.InTransit is { } caravan && caravan.ArrivalTick <= tick)
@@ -643,11 +648,14 @@ public sealed class Tier2BehaviorPhase
             var lostPayload = JsonSerializer.Serialize(new CaravanRaidedPayload(
                 caravan.MerchantId.Value, caravan.Resource, caravan.Quantity, lossCause,
                 caravan.HomeTile.X, caravan.HomeTile.Y, caravan.DestTile.X, caravan.DestTile.Y));
-            pending.Add(new PendingEvent(EventType.CaravanRaided, caravan.DestTile, null, lostPayload,
-                new[] { caravan.MerchantId.Value }, ActorId: caravan.MerchantId.Value));
+            var raided = new PendingEvent(EventType.CaravanRaided, caravan.DestTile, null, lostPayload,
+                new[] { caravan.MerchantId.Value }, ActorId: caravan.MerchantId.Value)
+                .CausedByOrNatural(route.LastEventId, CauseKind.Consequence).Anchored(world);
+            route.LastEventId = raided.Id!.Value;
+            pending.Add(raided);
 
             if (route.Status == TradeRouteStatus.Active && route.ConsecutiveCaravanLosses >= cfg.TradeRouteSeverThreshold)
-                SeverRoute(route, tick, "losses", pending);
+                SeverRoute(route, tick, "losses", pending, world);
             return;
         }
 
@@ -667,23 +675,33 @@ public sealed class Tier2BehaviorPhase
         ResolveMerchantTrade(tradeCmd, world, cfg, pending);
     }
 
-    private static void SeverRoute(TradeRoute route, long tick, string cause, List<PendingEvent> pending)
+    private static void SeverRoute(TradeRoute route, long tick, string cause, List<PendingEvent> pending, WorldState world)
     {
         route.Status = TradeRouteStatus.Severed;
         route.SeveredSinceTick = tick;
         var payload = JsonSerializer.Serialize(new TradeRouteSeveredPayload(
             route.TileA.X, route.TileA.Y, route.TileB.X, route.TileB.Y, cause));
-        pending.Add(new PendingEvent(EventType.TradeRouteSevered, route.TileA, null, payload));
+        // A war severs the route citing the war itself; otherwise it follows from the route's last event.
+        var causeId = cause == "war" && world.Settlements.TryGetValue(route.TileA, out var endA)
+            && world.Civilizations.TryGetValue(endA.CivId, out var endCiv)
+            && endCiv.WarDeclaredEvents.Values.FirstOrDefault() is { Value: > 0 } warEvt ? warEvt : route.LastEventId;
+        var severed = new PendingEvent(EventType.TradeRouteSevered, route.TileA, null, payload)
+            .CausedByOrNatural(causeId, CauseKind.Consequence).Anchored(world);
+        route.LastEventId = severed.Id!.Value;
+        pending.Add(severed);
     }
 
-    private static void ReopenRoute(TradeRoute route, List<PendingEvent> pending)
+    private static void ReopenRoute(TradeRoute route, List<PendingEvent> pending, WorldState world)
     {
         route.Status = TradeRouteStatus.Active;
         route.ConsecutiveCaravanLosses = 0;
         route.SeveredSinceTick = -1;
         var payload = JsonSerializer.Serialize(new TradeRouteFormedPayload(
             route.TileA.X, route.TileA.Y, route.TileB.X, route.TileB.Y, Reopened: true));
-        pending.Add(new PendingEvent(EventType.TradeRouteFormed, route.TileA, null, payload));
+        var reopened = new PendingEvent(EventType.TradeRouteFormed, route.TileA, null, payload)
+            .CausedByOrNatural(route.LastEventId, CauseKind.Consequence).Anchored(world);
+        route.LastEventId = reopened.Id!.Value;
+        pending.Add(reopened);
     }
 
     private static bool AreEndpointCivsAtWar(WorldState world, TileCoord tileA, TileCoord tileB)
@@ -1039,7 +1057,7 @@ public sealed class Tier2BehaviorPhase
             JsonSerializer.Serialize(new CharacterCrystallizedPayload(
                 c.Id.Value, c.Name, promoted.Id.Value, promoted.Identity.Name)),
             new[] { promoted.Id.Value }, new[] { c.Id.Value },
-            ActorId: promoted.Id.Value, ActorName: promoted.Identity.Name));
+            ActorId: promoted.Id.Value, ActorName: promoted.Identity.Name).Natural()); // earned notability
         pending.Add(new PendingEvent(EventType.CharacterBorn, c.Location, null,
             JsonSerializer.Serialize(new CharacterBornPayload(
                 promoted.Id.Value, promoted.Identity.Name, promoted.Identity.Epithet,

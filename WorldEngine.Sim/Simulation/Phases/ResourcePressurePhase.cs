@@ -136,7 +136,12 @@ public sealed class ResourcePressurePhase
 
                 if (tick - stub.LastStrainEventTick > _cfg.StrainEventCooldown)
                 {
-                    pending.Add(MakeStrainEvent(coord, stub, "food", effectiveFoodRatio));
+                    var strain = MakeStrainEvent(coord, stub, "food", effectiveFoodRatio)
+                        .CausedByOrNatural(world.TopCause(stub.CivId, CauseCategory.Disaster, CauseCategory.WarLoss),
+                            CauseKind.Consequence)
+                        .Anchored(world);
+                    world.PushCause(stub.CivId, CauseCategory.Famine, strain.Id!.Value);
+                    pending.Add(strain);
                     world.Settlements[coord] = world.Settlements[coord] with
                     {
                         LastStrainEventTick = (int)tick

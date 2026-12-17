@@ -36,6 +36,7 @@ Edit values in `sim_config.toml`; all keys live there without recompiling.
 - [war](#war)
 - [religion](#religion)
 - [family](#family)
+- [cause_ledger](#cause-ledger)
 - [debt](#debt)
 - [fear](#fear)
 - [defection](#defection)
@@ -754,6 +755,15 @@ _Natural shelter recovery per tick when NOT on a settlement tile, by biome. Dens
 | `marriage_hardship_need_threshold` | `0.8` | `SimConfig.Family.MarriageHardshipNeedThreshold` | either spouse's Food/Safety below this counts as hardship [balance 2026-12-16: was 0.4] |
 | `marriage_hardship_trust_drain` | `0.14` | `SimConfig.Family.MarriageHardshipTrustDrain` | annual Trust drain on the marriage edge during hardship (raised 2026-08-03, see threshold comment above) [balance 2026-12-16: was 0.5] |
 | `childbirth_trust_gain` | `0.05` | `SimConfig.Family.ChildbirthTrustGain` | marital Trust bump per successful childbirth |
+
+## `[cause_ledger]` {#cause-ledger}
+
+| Key | Value | C# Property | Description |
+|-----|-------|-------------|-------------|
+| `max_entries` | `8` | `SimConfig.CauseLedger.MaxEntries` | entries kept per civ; the weakest is dropped when full |
+| `yearly_fade` | `0.85` | `SimConfig.CauseLedger.YearlyFade` | weight multiplier per year of age |
+| `min_weight` | `0.15` | `SimConfig.CauseLedger.MinWeight` | an entry weaker than this has faded out and is never cited |
+| `base_weight` | `1.0` | `SimConfig.CauseLedger.BaseWeight` | weight of a freshly pushed entry |
 
 ## `[debt]` {#debt}
 

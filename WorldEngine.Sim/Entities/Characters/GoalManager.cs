@@ -26,7 +26,7 @@ public static class GoalManager
         foreach (var g in notableGoalsToCheck)
         {
             if (g.IsComplete)
-                pending.Add(MakeGoalEvent(EventType.GoalResolved, c, g, "completed").CausedBy(g.FormedEventId, CauseKind.Consequence));
+                pending.Add(MakeGoalEvent(EventType.GoalResolved, c, g, "completed").CausedByOrNatural(g.FormedEventId, CauseKind.Consequence));
         }
 
         // Inner-life goals (Bond, Create) get a much longer stale window than tactical goals.
@@ -106,7 +106,7 @@ public static class GoalManager
         foreach (var g in goalsToRemove)
         {
             if (!g.IsComplete && GoalTypeTraits.IsNotable(g.Type) && g.Progress < 0.95f)
-                pending.Add(MakeGoalEvent(EventType.GoalResolved, c, g, "abandoned").CausedBy(g.FormedEventId, CauseKind.Consequence));
+                pending.Add(MakeGoalEvent(EventType.GoalResolved, c, g, "abandoned").CausedByOrNatural(g.FormedEventId, CauseKind.Consequence));
         }
 
         c.Goals.RemoveAll(goalsToRemove.Contains);
@@ -443,7 +443,7 @@ public static class GoalManager
             pending.Add(new PendingEvent(EventType.GoalResolved, c.Location, null, resolvePayload,
                 new[] { c.Id.Value },
                 ActorId: c.Id.Value, ActorName: c.Identity.Name)
-                .CausedBy(covetGoal.FormedEventId, CauseKind.Consequence));
+                .CausedByOrNatural(covetGoal.FormedEventId, CauseKind.Consequence));
 
             break; // claim at most one artifact per tick
         }
@@ -475,7 +475,7 @@ public static class GoalManager
             pending.Add(new PendingEvent(EventType.GoalResolved, c.Location, null, resolvePayload,
                 new[] { c.Id.Value },
                 ActorId: c.Id.Value, ActorName: c.Identity.Name)
-                .CausedBy(covetGoal.FormedEventId, CauseKind.Consequence));
+                .CausedByOrNatural(covetGoal.FormedEventId, CauseKind.Consequence));
 
             break; // purchase at most one artifact per tick
         }

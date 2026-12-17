@@ -79,7 +79,7 @@ public sealed class CharacterBehaviorPhase
             if (crossedFlourishing)
                 EmitFlourishingEvent(c, pending);
             if (isSpiraling && !wasSpiraling) // only emit on the crossing, not every tick
-                EmitSpiralEvent(c, pending);
+                EmitSpiralEvent(c, world, pending);
             ApplyTerritorialPressure(c, world, tick);
             ApplyPassiveDrains(c, world);
             ApplySameCivFamiliarity(c, world);
@@ -273,7 +273,8 @@ public sealed class CharacterBehaviorPhase
                 a.Id.Value, a.Identity.Name, b.Id.Value, b.Identity.Name));
             pending.Add(new PendingEvent(EventType.CharacterEstranged, a.Location, null, payload,
                 new[] { a.Id.Value }, new[] { b.Id.Value },
-                ActorId: a.Id.Value, ActorName: a.Identity.Name));
+                ActorId: a.Id.Value, ActorName: a.Identity.Name)
+                .CausedBy(world.GetOrigin(OriginKind.Marriage, a.Id, b.Id), CauseKind.Consequence));
         }
     }
 
@@ -359,9 +360,12 @@ public sealed class CharacterBehaviorPhase
                     // SeaVoyage) — announce departure at formation time instead.
                     var embarkPayload = JsonSerializer.Serialize(new LandExpeditionPayload(
                         born.Id.Value, born.Identity.Name, stub.CivId.Value, kvp.Key.X, kvp.Key.Y));
-                    pending.Add(new PendingEvent(EventType.LandExpeditionEmbarked, kvp.Key, null, embarkPayload,
+                    var expeditionStart = new PendingEvent(EventType.LandExpeditionEmbarked, kvp.Key, null, embarkPayload,
                         new[] { born.Id.Value },
-                        ActorId: born.Id.Value, ActorName: born.Identity.Name, CivId: stub.CivId.Value));
+                        ActorId: born.Id.Value, ActorName: born.Identity.Name, CivId: stub.CivId.Value)
+                        .Natural().Anchored(world); // the civ's urge to expand
+                    world.SetOrigin(OriginKind.Expedition, born.Id, born.Id, expeditionStart.Id!.Value);
+                    pending.Add(expeditionStart);
                 }
                 else
                 {
@@ -493,8 +497,18 @@ public sealed class CharacterBehaviorPhase
         var died = new PendingEvent(EventType.CharacterDied, c.Location, null, payload,
             new[] { c.Id.Value },
             ActorId: c.Id.Value, ActorName: c.Identity.Name);
-        if (cause == "old age") died = died.Natural();
-        else if (cause == "disease") died = died.CausedBy(c.InfectionEventId, CauseKind.Consequence);
+        // What did this character in? The event that harmed them, else what weighs on their civ.
+        var civHardship = c.CivId.IsValid ? world.TopCause(c.CivId) : default;
+        died = cause switch
+        {
+            "old age" => died.Natural(),
+            "disease" => died.CausedByOrNatural(c.InfectionEventId, CauseKind.Consequence),
+            "harsh_winter" => died.CausedByOrNatural(world.HarshWinterEventId, CauseKind.Consequence),
+            "starvation" => died.CausedByOrNatural(
+                c.CivId.IsValid ? world.TopCause(c.CivId, CauseCategory.Famine, CauseCategory.Disaster) : default,
+                CauseKind.Consequence),
+            _ => died.CausedByOrNatural(c.HarmEventId.Value > 0 ? c.HarmEventId : civHardship, CauseKind.Consequence),
+        };
         died = died.Anchored(world);
         pending.Add(died);
 
@@ -528,6 +542,7 @@ public sealed class CharacterBehaviorPhase
                 if (successorId.HasValue)
                 {
                     civ.RulerId = successorId.Value;
+                    world.PushCause(civ.Id, CauseCategory.RulerDeath, died.Id!.Value);
                     // Keep the Organization's leader seat mirrored — see docs/phases/archive/m12_organization_model.md.
                     succOrg!.LeaderId = successorId.Value;
                     civ.RulerCount++;
@@ -600,7 +615,8 @@ public sealed class CharacterBehaviorPhase
                     var civPayload = JsonSerializer.Serialize(new CivCollapsedPayload(civ.Id.Value));
                     pending.Add(new PendingEvent(
                         EventType.CivilizationCollapsed, civ.CapitalTile, null, civPayload,
-                        CivId: civ.Id.Value));
+                        CivId: civ.Id.Value)
+                        .CausedByOrNatural(world.TopCause(civ.Id), CauseKind.Consequence));
                 }
             }
         }
@@ -730,7 +746,8 @@ public sealed class CharacterBehaviorPhase
             var payload = JsonSerializer.Serialize(new ReligionExtinctPayload(
                 org.Id.Value, org.Name, world.CurrentYear));
             pending.Add(new PendingEvent(EventType.ReligionExtinct, org.HomeSettlementCoord, null,
-                payload, new[] { org.LeaderId.Value }));
+                payload, new[] { org.LeaderId.Value })
+                .CausedBy(org.VacatedByEventId.Value > 0 ? org.VacatedByEventId : org.FoundingEventId, CauseKind.Consequence));
         }
     }
 
@@ -1116,7 +1133,8 @@ public sealed class CharacterBehaviorPhase
                 ch.Id.Value, ch.Identity.Name, targetOrgId.Value, targetOrg.Name, fromOrgId));
             var conversion = new PendingEvent(EventType.CharacterConvertedReligion, ch.Location, null,
                 payload, new[] { ch.Id.Value },
-                ActorId: ch.Id.Value, ActorName: ch.Identity.Name, CivId: ch.CivId.Value).Anchored(world);
+                ActorId: ch.Id.Value, ActorName: ch.Identity.Name, CivId: ch.CivId.Value)
+                .CausedBy(targetOrg.FoundingEventId, CauseKind.Faith).Anchored(world);
             pending.Add(conversion);
             // A leader who changes faith leaves their old religion without one.
             if (fromOrg != null && fromOrg.LeaderId == ch.Id) fromOrg.VacatedByEventId = conversion.Id!.Value;
@@ -1200,8 +1218,10 @@ public sealed class CharacterBehaviorPhase
                     outcome));
                 var persecution = new PendingEvent(EventType.PersecutionOccurred, ch.Location, null, payload,
                     new[] { ch.Id.Value },
-                    ActorId: ch.Id.Value, ActorName: ch.Identity.Name, CivId: civId.Value).Anchored(world);
+                    ActorId: ch.Id.Value, ActorName: ch.Identity.Name, CivId: civId.Value)
+                    .CausedByOrNatural(heresyOrg.FoundingEventId, CauseKind.Provocation).Anchored(world);
                 pending.Add(persecution);
+                world.PushCause(civId, CauseCategory.ReligiousStrife, persecution.Id!.Value);
                 if (outcome == "forced_conversion" && heresyOrg.LeaderId == ch.Id)
                     heresyOrg.VacatedByEventId = persecution.Id!.Value;
             }
@@ -1273,10 +1293,12 @@ public sealed class CharacterBehaviorPhase
             c.Id.Value, c.Identity.Name, world.CurrentYear,
             c.Location.X, c.Location.Y,
             OrganizationId: orgId.Value, ReligionName: religionName, ArchetypeId: archetypeId));
-        pending.Add(new PendingEvent(EventType.ReligionFounded, c.Location, null, payload,
+        var founded = new PendingEvent(EventType.ReligionFounded, c.Location, null, payload,
             new[] { c.Id.Value },
             ActorId: c.Id.Value, ActorName: c.Identity.Name,
-            CivId: c.CivId.Value));
+            CivId: c.CivId.Value).Natural().Anchored(world); // a founder's spiritual calling
+        org.FoundingEventId = founded.Id!.Value;
+        pending.Add(founded);
     }
 
     // ─── Pilgrimage (M15 15.4) ──────────────────────────────────────────────────
@@ -1316,9 +1338,12 @@ public sealed class CharacterBehaviorPhase
         var payload = JsonSerializer.Serialize(new PilgrimagePayload(
             c.Id.Value, c.Identity.Name, org.Id.Value, org.Name,
             org.HomeSettlementCoord.Value.X, org.HomeSettlementCoord.Value.Y));
-        pending.Add(new PendingEvent(EventType.PilgrimageEmbarked, c.Location, null, payload,
+        var embarked = new PendingEvent(EventType.PilgrimageEmbarked, c.Location, null, payload,
             new[] { c.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value)
+            .CausedBy(org.FoundingEventId, CauseKind.Faith).Anchored(world);
+        world.SetOrigin(OriginKind.Pilgrimage, c.Id, c.Id, embarked.Id!.Value);
+        pending.Add(embarked);
     }
 
     /// <summary>Arrival at the pilgrimage site: completes the goal, grants the Needs/Loyalty boost, and starts the cooldown.</summary>
@@ -1350,7 +1375,8 @@ public sealed class CharacterBehaviorPhase
             c.Id.Value, c.Identity.Name, orgIdValue, religionName, c.Location.X, c.Location.Y));
         pending.Add(new PendingEvent(EventType.PilgrimageCompleted, c.Location, null, payload,
             new[] { c.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value)
+            .CausedBy(world.GetOrigin(OriginKind.Pilgrimage, c.Id, c.Id), CauseKind.Consequence));
     }
 
     /// <summary>
@@ -1436,9 +1462,12 @@ public sealed class CharacterBehaviorPhase
                 newOrgId.Value, newName,
                 dissenter.Id.Value, dissenter.Identity.Name,
                 seceding.Count, newArchetypeId));
-            pending.Add(new PendingEvent(EventType.ReligionSchism, dissenter.Location, null, payload,
+            var schism = new PendingEvent(EventType.ReligionSchism, dissenter.Location, null, payload,
                 new[] { dissenter.Id.Value },
-                ActorId: dissenter.Id.Value, ActorName: dissenter.Identity.Name));
+                ActorId: dissenter.Id.Value, ActorName: dissenter.Identity.Name)
+                .CausedByOrNatural(org.FoundingEventId, CauseKind.Faith).Anchored(world);
+            world.Organizations[newOrgId].FoundingEventId = schism.Id!.Value;
+            pending.Add(schism);
         }
     }
 
@@ -1501,9 +1530,13 @@ public sealed class CharacterBehaviorPhase
             {
                 var lostPayload = JsonSerializer.Serialize(new LandExpeditionPayload(
                     c.Id.Value, c.Identity.Name, c.CivId.Value, c.Location.X, c.Location.Y));
-                pending.Add(new PendingEvent(EventType.LandExpeditionLost, c.Location, null, lostPayload,
+                var expeditionLost = new PendingEvent(EventType.LandExpeditionLost, c.Location, null, lostPayload,
                     new[] { c.Id.Value },
-                    ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+                    ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value)
+                    .CausedByOrNatural(world.GetOrigin(OriginKind.Expedition, c.Id, c.Id), CauseKind.Consequence)
+                    .Anchored(world);
+                pending.Add(expeditionLost);
+                c.HarmEventId = expeditionLost.Id!.Value;
                 KillCharacter(c, world, "lost_expedition", pending);
                 return;
             }
@@ -1525,7 +1558,8 @@ public sealed class CharacterBehaviorPhase
                 c.Id.Value, c.Identity.Name, c.CivId.Value, dest.X, dest.Y));
             pending.Add(new PendingEvent(EventType.LandExpeditionCompleted, dest, null, payload,
                 new[] { c.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value)
+                .CausedByOrNatural(world.GetOrigin(OriginKind.Expedition, c.Id, c.Id), CauseKind.Consequence));
 
             // Closing the loop, same as SeaVoyage's arrival — reuse the existing founding flow.
             c.Goals.Add(GoalData.FoundCity(tick, 0.9f));
@@ -1538,9 +1572,12 @@ public sealed class CharacterBehaviorPhase
         {
             var payload = JsonSerializer.Serialize(new SeaVoyagePayload(
                 c.Id.Value, c.Identity.Name, c.CivId.Value, dest.X, dest.Y));
-            pending.Add(new PendingEvent(EventType.SeaVoyageEmbarked, dest, null, payload,
+            var voyageStart = new PendingEvent(EventType.SeaVoyageEmbarked, dest, null, payload,
                 new[] { c.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value)
+                .CausedByOrNatural(voyageGoal.FormedEventId, CauseKind.Consequence).Anchored(world);
+            world.SetOrigin(OriginKind.Expedition, c.Id, c.Id, voyageStart.Id!.Value);
+            pending.Add(voyageStart);
         }
         else if (!oldWasLand && newIsLand)
         {
@@ -1549,7 +1586,8 @@ public sealed class CharacterBehaviorPhase
                 c.Id.Value, c.Identity.Name, c.CivId.Value, dest.X, dest.Y));
             pending.Add(new PendingEvent(EventType.SeaVoyageCompleted, dest, null, payload,
                 new[] { c.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value)
+                .CausedByOrNatural(world.GetOrigin(OriginKind.Expedition, c.Id, c.Id), CauseKind.Consequence));
 
             // Closing the loop: a delegate who crossed the water is here to found a city, same as
             // any other FoundCity delegate — reuse the existing flow rather than a second founding
@@ -1761,16 +1799,20 @@ public sealed class CharacterBehaviorPhase
             c.Id.Value, c.Identity.Name, c.Wellbeing));
         pending.Add(new PendingEvent(EventType.CharacterFlourishing, c.Location, null, payload,
             new[] { c.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name).Natural()); // thriving has no single event behind it
     }
 
-    private static void EmitSpiralEvent(Tier1Character c, List<PendingEvent> pending)
+    private static void EmitSpiralEvent(Tier1Character c, WorldState world, List<PendingEvent> pending)
     {
         var payload = JsonSerializer.Serialize(new CharacterWellbeingPayload(
             c.Id.Value, c.Identity.Name, c.Wellbeing));
+        // Hardship in the character's own body, else whatever is weighing on their civ.
+        var cause = c.IsInfected && c.InfectionEventId.Value > 0 ? c.InfectionEventId
+            : c.CivId.IsValid ? world.TopCause(c.CivId) : default;
         pending.Add(new PendingEvent(EventType.CharacterSpiraling, c.Location, null, payload,
             new[] { c.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name)
+            .CausedByOrNatural(cause, CauseKind.Consequence));
     }
 
     // ─── Beast encounters ────────────────────────────────────────────────────
@@ -1811,7 +1853,8 @@ public sealed class CharacterBehaviorPhase
             c.Location.X, c.Location.Y, originName, originCivId, originYear));
         pending.Add(new PendingEvent(EventType.ArtifactDiscovered, c.Location, null, payload,
             new[] { lostArtifact.Id.Value, c.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value)
+            .Natural()); // chance finds by whoever wanders the ruin
     }
 
     private void CheckBeastEncounters(
@@ -1851,9 +1894,11 @@ public sealed class CharacterBehaviorPhase
             var payload = JsonSerializer.Serialize(new BeastCharEncounterPayload(
                 c.Id.Value, c.Identity.Name, beast.Id.Value, beast.Name,
                 damage, counterDamage, c.Health, beast.Health));
-            pending.Add(new PendingEvent(EventType.BeastAttackedChar, c.Location, null, payload,
+            var attacked = new PendingEvent(EventType.BeastAttackedChar, c.Location, null, payload,
                 new[] { c.Id.Value }, new[] { beast.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name).Anchored(world);
+            pending.Add(attacked);
+            c.HarmEventId = attacked.Id!.Value;
 
             if (beast.Health <= 0)
             {

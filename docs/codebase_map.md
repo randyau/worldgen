@@ -4,6 +4,7 @@
 One-line description of every non-trivial source file. Check here before running `find`. Updated when files are added/removed.
 
 ## WorldEngine.Sim/Civilizations/
+- `CauseLedger.cs` — What kind of hardship a ledger entry records.
 - `CivTracker.Diplomacy.cs` — Resolves character commands that affect civilizations, settlements, and relationships. Split across: CivTracker.War.cs, CivTracker.Diplomacy.cs, CivTracker.Naming.cs
 - `CivTracker.Economy.cs` — Resolves character commands that affect civilizations, settlements, and relationships. Split across: CivTracker.War.cs, CivTracker.Diplomacy.cs, CivTracker.Naming.cs
 - `CivTracker.Naming.cs` — Resolves character commands that affect civilizations, settlements, and relationships. Split across: CivTracker.War.cs, CivTracker.Diplomacy.cs, CivTracker.Naming.cs
@@ -28,6 +29,7 @@ One-line description of every non-trivial source file. Check here before running
 - `ArtifactConfig.cs` — Artifact generation and ownership constants. Loaded from the [artifacts] section of sim_config.toml.
 - `BeastsSimConfig.cs` — Beast lifecycle constants from the [beasts] section of sim_config.toml. Species-specific values (health, strength, etc.) live in config/beasts.toml.
 - `BiomeThresholdConfig.cs` — Elevation, temperature, and moisture thresholds for biome classification.
+- `CauseLedgerConfig.cs` — M17.5 — the per-civ cause ledger: a short, fading list of notable hardships that diffuse events (a war from pressure, a mood spiral, an outbreak in hard times) cite as their cause.
 - `CharacterNamesConfig.cs` — Fallback syllable pools and epithets for procedurally naming characters whose ancestry has no name/surname pools of its own (see WorldEngine.Sim.Config.AncestryConfig for the per-ancestry equivalents used by WorldEngine.Sim.Entities.Characters.NameGenerator).
 - `CharacterSimConfig.cs` — Character behavior constants: needs decay, skill growth, diplomacy (war knobs in WarConfig).
 - `ClimateConfig.cs` — Temperature/moisture gradients, storm corridors, and climate drift constants.

@@ -39,7 +39,7 @@ the M13–M17 phase docs, `Core/Enumerations.cs`, `Events/Payloads.cs`,
 
 1. **Causes are barely recorded.** `PendingEvent.CauseEventId` exists, but no emit site sets it:
    the sites I checked pass `null`. The causal graph comes entirely from six heuristics in
-   `CausalEdgeBuilder`, which run after the sim and use hardcoded windows, for example "a disease
+   the old edge builder, which run after the sim and use hardcoded windows, for example "a disease
    within 3 years at the same tile caused the abandonment". So a writer gets "A happened, then B
    happened" and rarely "B happened *because of* A". This is the main reason history reads as a
    list.
@@ -109,7 +109,7 @@ saves don't need back-compat. Anything with a new frequency profile needs a band
   `CausalEdges`. Add `long OriginEventId` to `GoalData`, `Civilization.WarsAgainst`
   bookkeeping, `TradeRoute` and `RuinRecord`. Emit sites need the triggering event's id before
   Phase 7 assigns ids, so either Phase 7 hands out ids on request or each `PendingEvent` gets a
-  provisional handle that Phase 7 maps to the final id. Keep `CausalEdgeBuilder`'s heuristics
+  provisional handle that Phase 7 maps to the final id. Keep the old edge builder's heuristics
   only as a fallback, flagged with `EdgeType = "inferred"`. **M.**
 - **Risks:** The id handoff across phases is a cross-cutting change to the `PendingEvent`
   contract, so ask before choosing the mechanism, as CLAUDE.md requires for interface changes.

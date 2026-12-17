@@ -161,6 +161,7 @@ public sealed class Civilization
     public Dictionary<CivId, float> BorderTension { get; } = new();
     public Dictionary<CivId, int> WarsAgainst { get; } = [];
     public Dictionary<CivId, EventId> WarDeclaredEvents { get; } = [];
+    public CauseLedger Causes { get; } = new();
     public Dictionary<CivId, int> PeaceTreaties { get; } = [];
     public Dictionary<CivId, int> WarHistory { get; } = [];
     public Dictionary<TileCoord, HashSet<TileCoord>> CityTerritories { get; } = new();
@@ -295,4 +296,4 @@ public sealed record CharacterWatchSnapshot(
     IReadOnlyList<GoalWatchEntry> Goals);
 ```
 
-<!-- content-hash: aa2a838adff4c306 -->
+<!-- content-hash: 2ba86a3274d4b0df -->

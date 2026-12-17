@@ -92,7 +92,9 @@ public sealed record WorldStateDto(
     int                                              LastAnnualTickYear = 0,
     long?                                            NextArtifactId = null,
     // Added in format 3.8: the sim owns event ids.
-    long?                                            NextEventId = null
+    long?                                            NextEventId = null,
+    Dictionary<string, long>?                        OriginEvents = null,
+    long                                             HarshWinterEventId = 0
 );
 
 // ─── Environment ──────────────────────────────────────────────────────────────
@@ -150,7 +152,10 @@ public sealed record CivilizationDto(
     List<string>? KnownAncestries = null,
     List<string>? KnownSpecies = null,
     // Added in format 3.8: event ids of the declarations behind each active war.
-    Dictionary<string, long>? WarDeclaredEvents = null);
+    Dictionary<string, long>? WarDeclaredEvents = null,
+    List<CauseEntryDto>? Causes = null);
+
+public sealed record CauseEntryDto(long Event, int Category, float Weight, int Year);
 
 // ─── Organization (M12) ────────────────────────────────────────────────────────
 // CivId defaults to 0 (CivId.None) so pre-M15.9 saves, which did not persist it, still load.
@@ -175,7 +180,8 @@ public sealed record OrganizationDto(
     bool                      IsExtinct = false,
     string                    ReligionArchetypeId = "",
     // Added in format 3.8: the event that emptied the leader seat.
-    long                      VacatedByEventId = 0);
+    long                      VacatedByEventId = 0,
+    long                      FoundingEventId = 0);
 
 public sealed record CulturalProfileDto(
     string   AncestryId,
@@ -270,7 +276,8 @@ public sealed record Tier1EntityDto(
     // M15 15.4 — see docs/phases/archive/m15_religion_deepened.md.
     int    LastPilgrimageYear = Cooldown.UnsetYear,
     // M17.5 — the outbreak event this character caught their disease from.
-    long   InfectionEventId = 0);
+    long   InfectionEventId = 0,
+    long   HarmEventId = 0);
 
 public sealed record Tier2EntityDto(
     long   Id,
@@ -414,7 +421,8 @@ public sealed record TradeRouteDto(
     int    FormedYear,
     int    ConsecutiveCaravanLosses,
     long   SeveredSinceTick,
-    CaravanDto? InTransit);
+    CaravanDto? InTransit,
+    long   LastEventId = 0);
 
 // ─── Artifacts (M5), persisted starting M17 ─────────────────────────────────────
 public sealed record ArtifactDto(

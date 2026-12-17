@@ -100,7 +100,8 @@ public static partial class CivTracker
             pending.Add(new PendingEvent(EventType.SuccessionCrisis, civ.CapitalTile, null,
                 JsonSerializer.Serialize(new SuccessionCrisisPayload(
                     civ.Id.Value, civ.Name, civ.SuccessionCrisisEndYear)),
-                CivId: civ.Id.Value));
+                CivId: civ.Id.Value)
+                .CausedByOrNatural(world.TopCause(civ.Id, CauseCategory.RulerDeath), CauseKind.Succession));
         }
 
         // 5. Civilisation floor: spawn new founders if active civ count falls below threshold
@@ -419,6 +420,7 @@ public static partial class CivTracker
             (CivId winner, CivId loser) = advantage > 0 ? (civA, civB) : (civB, civA);
             int tilesToTransfer = Math.Min(Math.Abs(advantage) * wCfg.TilesPerBattleWin,
                                            wCfg.MaxTilesTransferredPerWar);
+            world.PushCause(loser, CauseCategory.WarLoss, warEnded.Id!.Value);
             TransferBorderTiles(winner, loser, tilesToTransfer, world, pending, warEnded);
 
             // M14 14.4 (deep-review finding) — war reparations: a one-time Wealth transfer from
@@ -455,7 +457,8 @@ public static partial class CivTracker
             a.Id.Value, a.Identity.Name, b.Id.Value, b.Identity.Name, reason));
         pending.Add(new PendingEvent(EventType.AllianceBroken, a.Location, null, payload,
             new[] { a.Id.Value }, new[] { b.Id.Value },
-            ActorId: a.Id.Value, ActorName: a.Identity.Name));
+            ActorId: a.Id.Value, ActorName: a.Identity.Name)
+            .CausedByOrNatural(world.GetOrigin(OriginKind.Alliance, a.Id, b.Id), CauseKind.Consequence));
     }
 
     // ─── Border tension ───────────────────────────────────────────────────────
@@ -1054,8 +1057,10 @@ public static partial class CivTracker
                 var payload = JsonSerializer.Serialize(new EmissaryDispatchedPayload(
                     civ.Id.Value, civ.Name, targetCivId.Value, targetCiv.Name,
                     purpose.Value.ToString(), arrivalYear, survivalChance));
-                pending.Add(new PendingEvent(EventType.EmissaryDispatched, civ.CapitalTile,
-                    null, payload, CivId: civ.Id.Value));
+                var dispatched = new PendingEvent(EventType.EmissaryDispatched, civ.CapitalTile,
+                    null, payload, CivId: civ.Id.Value).Natural().Anchored(world); // the ruler's initiative
+                world.SetOrigin(OriginKind.Emissary, new EntityId(civ.Id.Value), new EntityId(targetCivId.Value), dispatched.Id!.Value);
+                pending.Add(dispatched);
             }
         }
     }
@@ -1151,7 +1156,9 @@ public static partial class CivTracker
                     emissary.ToCiv.Value,   toCiv.Name,
                     emissary.Purpose.ToString()));
                 pending.Add(new PendingEvent(EventType.EmissaryLost, fromCiv.CapitalTile,
-                    null, lostPayload, CivId: emissary.FromCiv.Value));
+                    null, lostPayload, CivId: emissary.FromCiv.Value)
+                    .CausedByOrNatural(world.GetOrigin(OriginKind.Emissary,
+                        new EntityId(emissary.FromCiv.Value), new EntityId(emissary.ToCiv.Value)), CauseKind.Consequence));
                 continue;
             }
 
@@ -1244,10 +1251,12 @@ public static partial class CivTracker
                 fromRuler.Id.Value, fromRuler.Identity.Name,
                 toRuler.Id.Value,   toRuler.Identity.Name,
                 fromCiv.Id.Value, toCiv.Id.Value));
-            pending.Add(new PendingEvent(EventType.AllianceFormed, fromCiv.CapitalTile,
+            var allied = new PendingEvent(EventType.AllianceFormed, fromCiv.CapitalTile,
                 null, alliancePayload, new[] { fromRuler.Id.Value }, new[] { toRuler.Id.Value },
                 ActorId: fromRuler.Id.Value, ActorName: fromRuler.Identity.Name,
-                CivId: fromCiv.Id.Value));
+                CivId: fromCiv.Id.Value).Natural().Anchored(world); // trust built up over many exchanges
+            world.SetOrigin(OriginKind.Alliance, fromRuler.Id, toRuler.Id, allied.Id!.Value);
+            pending.Add(allied);
         }
     }
 
@@ -1296,6 +1305,6 @@ public static partial class CivTracker
         var payload = JsonSerializer.Serialize(new ReligiousEmissaryArrivedPayload(
             fromCiv.Id.Value, fromCiv.Name, toCiv.Id.Value, toCiv.Name, affected));
         pending.Add(new PendingEvent(EventType.ReligiousEmissaryArrived, toCiv.CapitalTile,
-            null, payload, CivId: toCiv.Id.Value));
+            null, payload, CivId: toCiv.Id.Value).Natural()); // a faith spreading by its own momentum
     }
 }

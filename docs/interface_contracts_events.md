@@ -1,4 +1,4 @@
-<!-- contract-snapshot-hash: 6a7c7fb08d1a045f -->
+<!-- contract-snapshot-hash: afa66cce8cc074f6 -->
 # Interface Contracts — Events & Enumerations
 **Parent:** `interface_contracts.md` | **Version:** 0.9 | **Status:** living document, kept current via SCIP-verified snapshots
 

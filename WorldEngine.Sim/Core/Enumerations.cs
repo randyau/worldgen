@@ -48,6 +48,9 @@ public enum EventTier
     Headline   = 3
 }
 
+/// <summary>Kinds of long-lived pairwise things whose creating event is remembered (see WorldState.SetOrigin).</summary>
+public enum OriginKind { Rivalry, Debt, Marriage, Pilgrimage, Alliance, Emissary, Expedition }
+
 /// <summary>
 /// Why one event led to another: the label on a causal edge. One value per edge; an event has one
 /// primary cause (M17.5). <see cref="None"/> is only for events with no recorded cause.

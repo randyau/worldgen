@@ -39,6 +39,10 @@ public sealed record PendingEvent(
         CausedBy(cause.Id ?? throw new InvalidOperationException(
             $"{cause.Type} was used as a cause but is not anchored; call Anchored(world) when creating it."), kind);
 
+    /// <summary>Cites <paramref name="causeId"/> when there is one, otherwise marks the event Natural.</summary>
+    public PendingEvent CausedByOrNatural(EventId causeId, CauseKind kind) =>
+        causeId.Value > 0 ? CausedBy(causeId, kind) : Natural();
+
     /// <summary>Records the stored event <paramref name="causeId"/> as the primary cause of this event.</summary>
     public PendingEvent CausedBy(EventId causeId, CauseKind kind) =>
         causeId.Value > 0 ? this with { CauseEventId = causeId, Cause = kind } : this;

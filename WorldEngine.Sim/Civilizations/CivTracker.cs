@@ -213,7 +213,9 @@ public static partial class CivTracker
         civRecord.TotalSettlementsFounded++;
 
         // Claim initial territory around the new city
-        ClaimInitialTerritory(cmd.Tile, civId, world, pending);
+        var foundedEvent = BuildSettlementFounded(stub, founder, world);
+        pending.Add(foundedEvent);
+        ClaimInitialTerritory(cmd.Tile, civId, world, pending, foundedEvent.Id!.Value);
 
         // One city = done. GoalManager emits GoalResolved and removes completed goals.
         foreach (var g in founder.Goals)
@@ -223,7 +225,6 @@ public static partial class CivTracker
                 g.IsComplete = true;
             }
 
-        FireSettlementFounded(stub, founder, world, pending);
 
         founder.Needs = founder.Needs with
         {
@@ -302,9 +303,12 @@ public static partial class CivTracker
             c.Id.Value, c.Identity.Name,
             target.Id.Value, target.Identity.Name,
             c.CivId.Value, target.CivId.Value));
-        pending.Add(new PendingEvent(EventType.AllianceFormed, c.Location, null, payload,
+        var allied = new PendingEvent(EventType.AllianceFormed, c.Location, null, payload,
             new[] { c.Id.Value }, new[] { target.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name, CivId: c.CivId.Value)
+            .Natural().Anchored(world); // the alliance goal was a personal ambition
+        world.SetOrigin(OriginKind.Alliance, c.Id, target.Id, allied.Id!.Value);
+        pending.Add(allied);
     }
 
     // ─── Marriage (M13 13.0) ────────────────────────────────────────────────────
@@ -382,9 +386,11 @@ public static partial class CivTracker
 
         var payload = JsonSerializer.Serialize(new MarriagePayload(
             c.Id.Value, c.Identity.Name, target.Id.Value, target.Identity.Name, orgId.Value));
-        pending.Add(new PendingEvent(EventType.CharacterMarried, c.Location, null, payload,
+        var married = new PendingEvent(EventType.CharacterMarried, c.Location, null, payload,
             new[] { c.Id.Value }, new[] { target.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name).Natural().Anchored(world);
+        world.SetOrigin(OriginKind.Marriage, c.Id, target.Id, married.Id!.Value);
+        pending.Add(married);
     }
 
     // ─── Debt (M13 13.2) ────────────────────────────────────────────────────────
@@ -509,9 +515,11 @@ public static partial class CivTracker
         var aidPayload = JsonSerializer.Serialize(new DebtIncurredPayload(
             granter.Id.Value, granter.Identity.Name, recipient.Id.Value, DisplayName(recipient),
             cfg.AidDebtIncrement));
-        pending.Add(new PendingEvent(EventType.DebtIncurred, granter.Location, null, aidPayload,
+        var incurred = new PendingEvent(EventType.DebtIncurred, granter.Location, null, aidPayload,
             new[] { granter.Id.Value }, new[] { recipient.Id.Value },
-            ActorId: granter.Id.Value, ActorName: granter.Identity.Name));
+            ActorId: granter.Id.Value, ActorName: granter.Identity.Name).Natural().Anchored(world); // generosity, not a reaction
+        world.SetOrigin(OriginKind.Debt, granter.Id, recipient.Id, incurred.Id!.Value);
+        pending.Add(incurred);
         if (recipient is Tier2Character aidedT2)
             aidedT2.GainNotability(world.SimConfig.Character.Tier2NotabilityGainPerEvent);
     }
@@ -537,7 +545,8 @@ public static partial class CivTracker
             creditor.Id.Value, creditor.Identity.Name, debtor.Id.Value, DisplayName(debtor), forgiven));
         pending.Add(new PendingEvent(EventType.DebtForgiven, creditor.Location, null, forgivePayload,
             new[] { creditor.Id.Value }, new[] { debtor.Id.Value },
-            ActorId: creditor.Id.Value, ActorName: creditor.Identity.Name));
+            ActorId: creditor.Id.Value, ActorName: creditor.Identity.Name)
+            .CausedByOrNatural(world.GetOrigin(OriginKind.Debt, creditor.Id, debtor.Id), CauseKind.Obligation));
         if (debtor is Tier2Character forgivenT2)
             forgivenT2.GainNotability(world.SimConfig.Character.Tier2NotabilityGainPerEvent);
     }
@@ -574,7 +583,8 @@ public static partial class CivTracker
                 c.Id.Value, c.Identity.Name, target.Id.Value, DisplayName(target)));
             pending.Add(new PendingEvent(EventType.RivalryEscalatedToFeud, c.Location, null, feudPayload,
                 new[] { c.Id.Value }, new[] { target.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name)
+                .CausedBy(world.GetOrigin(OriginKind.Rivalry, c.Id, target.Id), CauseKind.Provocation));
             if (target is Tier2Character feudT2)
                 feudT2.GainNotability(world.SimConfig.Character.Tier2NotabilityGainPerEvent);
             return;
@@ -596,9 +606,11 @@ public static partial class CivTracker
 
         var payload = JsonSerializer.Serialize(new RivalryFormedPayload(
             c.Id.Value, c.Identity.Name, target.Id.Value, DisplayName(target)));
-        pending.Add(new PendingEvent(EventType.RivalryFormed, c.Location, null, payload,
+        var formed = new PendingEvent(EventType.RivalryFormed, c.Location, null, payload,
             new[] { c.Id.Value }, new[] { target.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name).Natural().Anchored(world); // temperament; the slight behind it is not an event
+        world.SetOrigin(OriginKind.Rivalry, c.Id, target.Id, formed.Id!.Value);
+        pending.Add(formed);
         if (target is Tier2Character rivalT2)
             rivalT2.GainNotability(world.SimConfig.Character.Tier2NotabilityGainPerEvent);
     }
@@ -634,9 +646,11 @@ public static partial class CivTracker
 
         var payload = JsonSerializer.Serialize(new RivalryPlacatedPayload(
             c.Id.Value, c.Identity.Name, target.Id.Value, DisplayName(target)));
-        pending.Add(new PendingEvent(EventType.RivalryPlacated, c.Location, null, payload,
+        var placated = new PendingEvent(EventType.RivalryPlacated, c.Location, null, payload,
             new[] { c.Id.Value }, new[] { target.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name)
+            .CausedBy(world.GetOrigin(OriginKind.Rivalry, c.Id, target.Id), CauseKind.Provocation).Anchored(world);
+        pending.Add(placated);
         if (target is Tier2Character placatedT2)
             placatedT2.GainNotability(world.SimConfig.Character.Tier2NotabilityGainPerEvent);
 
@@ -646,7 +660,8 @@ public static partial class CivTracker
                 c.Id.Value, c.Identity.Name, target.Id.Value, DisplayName(target)));
             pending.Add(new PendingEvent(EventType.RivalsReconciled, c.Location, null, reconPayload,
                 new[] { c.Id.Value }, new[] { target.Id.Value },
-                ActorId: c.Id.Value, ActorName: c.Identity.Name));
+                ActorId: c.Id.Value, ActorName: c.Identity.Name)
+                .CausedBy(placated, CauseKind.Consequence));
         }
     }
 
@@ -690,7 +705,7 @@ public static partial class CivTracker
             confidant.Id.Value, confidant.Identity.Name));
         pending.Add(new PendingEvent(EventType.CharacterDefected, c.Location, null, payload,
             new[] { c.Id.Value }, new[] { confidant.Id.Value },
-            ActorId: c.Id.Value, ActorName: c.Identity.Name));
+            ActorId: c.Id.Value, ActorName: c.Identity.Name).Natural()); // personal crisis plus a confidant abroad
     }
 
     // ─── Ruin registration ────────────────────────────────────────────────────
@@ -701,7 +716,7 @@ public static partial class CivTracker
     /// </summary>
     public static int RegisterRuin(
         TileCoord tile, SettlementStub stub, string cause, WorldState world,
-        List<PendingEvent>? pending = null)
+        List<PendingEvent>? pending = null, EventId causeEvent = default)
     {
         // All settlements start at settlement_start_pop (500), so checking pop at abandonment
         // time incorrectly skips settlements that starved down to pop_min_viable before collapse.
@@ -739,7 +754,8 @@ public static partial class CivTracker
             var transPayload = JsonSerializer.Serialize(new ArtifactTransferredPayload(
                 artifact.Id.Value, artifact.Name, fromOwner, lostOwner.Describe(), "ruined"));
             pending.Add(new PendingEvent(EventType.ArtifactTransferred, tile, null, transPayload,
-                new[] { artifact.Id.Value }, CivId: stub.CivId.Value));
+                new[] { artifact.Id.Value }, CivId: stub.CivId.Value)
+                .CausedByOrNatural(causeEvent, CauseKind.Consequence));
         }
 
         world.RemoveActiveFounder(stub.FounderId);
@@ -750,7 +766,7 @@ public static partial class CivTracker
             else               civ.SettlementCount = Math.Max(0, civ.SettlementCount - 1);
 
             // Release territory tiles
-            ReleaseTerritory(tile, stub.CivId, civ.Name, cause, world, pending);
+            ReleaseTerritory(tile, stub.CivId, civ.Name, cause, world, pending, causeEvent);
         }
 
         return timesSettled;
@@ -813,7 +829,8 @@ public static partial class CivTracker
         pending.Add(new PendingEvent(EventType.ImprovementBuilt, targetTile, null, payload,
             new[] { cmd.CharacterId.Value },
             ActorId: cmd.CharacterId.Value, ActorName: builder.Identity.Name,
-            CivId: builder.CivId.Value, SettlementName: settName));
+            CivId: builder.CivId.Value, SettlementName: settName)
+            .CausedByOrNatural(buildGoal.FormedEventId, CauseKind.Consequence));
     }
 
     // ─── Territory helpers ────────────────────────────────────────────────────
@@ -823,7 +840,8 @@ public static partial class CivTracker
     /// The city tile always claims itself. Writes to both TerritoryMap and CityTerritories.
     /// </summary>
     private static void ClaimInitialTerritory(
-        TileCoord cityTile, CivId civId, WorldState world, List<PendingEvent> pending)
+        TileCoord cityTile, CivId civId, WorldState world, List<PendingEvent> pending,
+        EventId foundedEvent = default)
     {
         if (!world.Civilizations.TryGetValue(civId, out var civ)) return;
 
@@ -858,7 +876,8 @@ public static partial class CivTracker
         var payload = JsonSerializer.Serialize(new TerritoryExpandedPayload(
             civId.Value, civ.Name, cityTile.X, cityTile.Y, owned.Count, owned.Count));
         pending.Add(new PendingEvent(EventType.TerritoryExpanded, cityTile, null, payload,
-            CivId: civId.Value, SettlementName: world.Settlements.TryGetValue(cityTile, out var s) ? s.Name : null));
+            CivId: civId.Value, SettlementName: world.Settlements.TryGetValue(cityTile, out var s) ? s.Name : null)
+            .CausedByOrNatural(foundedEvent, CauseKind.Consequence));
     }
 
     /// <summary>
@@ -866,7 +885,7 @@ public static partial class CivTracker
     /// </summary>
     internal static void ReleaseTerritory(
         TileCoord cityTile, CivId civId, string civName, string reason,
-        WorldState world, List<PendingEvent>? pending)
+        WorldState world, List<PendingEvent>? pending, EventId causeEvent = default)
     {
         if (!world.Civilizations.TryGetValue(civId, out var civ)) return;
         if (!civ.CityTerritories.TryGetValue(cityTile, out var tiles)) return;
@@ -885,7 +904,7 @@ public static partial class CivTracker
             var payload = JsonSerializer.Serialize(new TerritoryLostPayload(
                 civId.Value, civName, cityTile.X, cityTile.Y, count, 0, reason));
             pending.Add(new PendingEvent(EventType.TerritoryLost, cityTile, null, payload,
-                CivId: civId.Value));
+                CivId: civId.Value).CausedByOrNatural(causeEvent, CauseKind.Consequence));
         }
     }
 

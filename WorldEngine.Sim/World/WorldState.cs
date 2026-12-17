@@ -71,6 +71,36 @@ public sealed class WorldState : IWorldStateReadOnly
 
     /// <summary>Takes the next event id. Ids are never reused, so a skipped one is just a gap.</summary>
     public EventId ReserveEventId() => new(NextEventId++);
+
+    /// <summary>
+    /// The event that created a long-lived thing between two entities (a rivalry, a debt, a
+    /// marriage), so what it later causes can cite it. Keyed by kind and the id pair, order-free.
+    /// Saved with the world.
+    /// </summary>
+    public Dictionary<string, long> OriginEvents { get; } = new();
+
+    private static string OriginKey(OriginKind kind, long a, long b) =>
+        $"{kind}:{Math.Min(a, b)}:{Math.Max(a, b)}";
+
+    /// <summary>Notes a hardship on a civ's cause ledger, so later diffuse events can cite it.</summary>
+    public void PushCause(CivId civ, CauseCategory category, EventId evt)
+    {
+        if (Civilizations.TryGetValue(civ, out var c))
+            c.Causes.Push(evt, category, CurrentYear, SimConfig.CauseLedger);
+    }
+
+    /// <summary>The hardship currently weighing most on the civ among the categories, or no event.</summary>
+    public EventId TopCause(CivId civ, params CauseCategory[] categories) =>
+        Civilizations.TryGetValue(civ, out var c)
+            ? c.Causes.Top(CurrentYear, SimConfig.CauseLedger, categories) : default;
+
+    /// <summary>Records the event behind a thing between <paramref name="a"/> and <paramref name="b"/>.</summary>
+    public void SetOrigin(OriginKind kind, EntityId a, EntityId b, EventId id) =>
+        OriginEvents[OriginKey(kind, a.Value, b.Value)] = id.Value;
+
+    /// <summary>The recorded origin event, or the default (no event) when none is known.</summary>
+    public EventId GetOrigin(OriginKind kind, EntityId a, EntityId b) =>
+        OriginEvents.TryGetValue(OriginKey(kind, a.Value, b.Value), out var v) ? new EventId(v) : default;
     public RelationshipGraph                       Relationships   { get; } = new();
     public int NextCivId { get; set; } = 1;
 
@@ -168,6 +198,8 @@ public sealed class WorldState : IWorldStateReadOnly
 
     /// <summary>M16 16.1b — ticks left in an active harsh winter (0 = none). Global, not tile-scoped.</summary>
     public int HarshWinterTicksRemaining { get; internal set; }
+    /// <summary>The HarshWinterBegan event of the winter in progress; deaths from the cold cite it.</summary>
+    public EventId HarshWinterEventId { get; internal set; }
 
     // === UI INSPECTOR ===
     /// <summary>Set by SetInspectedTile command. Null means no tile is selected.</summary>

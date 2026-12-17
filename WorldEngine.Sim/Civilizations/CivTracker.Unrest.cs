@@ -243,6 +243,7 @@ public static partial class CivTracker
                 leadTile.X, leadTile.Y)),
             new[] { leader.Id.Value },
             ActorId: leader.Id.Value, ActorName: leader.Identity.Name,
-            CivId: newCivId.Value, SettlementName: leadStub.Name));
+            CivId: newCivId.Value, SettlementName: leadStub.Name)
+            .CausedByOrNatural(world.TopCause(parent.Id), CauseKind.Consequence));
     }
 }

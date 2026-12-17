@@ -1062,6 +1062,13 @@ marriage_hardship_need_threshold = 0.8  # either spouse's Food/Safety below this
 marriage_hardship_trust_drain    = 0.14  # annual Trust drain on the marriage edge during hardship (raised 2026-08-03, see threshold comment above) [balance 2026-12-16: was 0.5]
 childbirth_trust_gain            = 0.05 # marital Trust bump per successful childbirth
 
+[cause_ledger]
+# M17.5 — per-civ ledger of recent hardships that diffuse events cite as their cause.
+max_entries = 8      # entries kept per civ; the weakest is dropped when full
+yearly_fade = 0.85   # weight multiplier per year of age
+min_weight  = 0.15   # an entry weaker than this has faded out and is never cited
+base_weight = 1.0    # weight of a freshly pushed entry
+
 [debt]
 # 2026-08-03: kept at original values — the real Tier1-Tier1 GrantAid blocker was that ordinary
 # (non-married) Tier1-Tier1 Trust essentially never reaches any meaningful level at all

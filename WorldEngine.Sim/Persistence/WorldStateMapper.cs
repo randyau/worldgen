@@ -99,7 +99,9 @@ internal static class WorldStateMapper
             Tiles:                       MapTiles(w.TileGrid),
             LastAnnualTickYear:          w.LastAnnualTickYear,
             NextArtifactId:              w.NextArtifactId,
-            NextEventId:                 w.NextEventId);
+            NextEventId:                 w.NextEventId,
+            OriginEvents:                new Dictionary<string, long>(w.OriginEvents),
+            HarshWinterEventId:          w.HarshWinterEventId.Value);
     }
 
     private static byte[] MapTiles(TileGrid grid)
@@ -160,7 +162,8 @@ internal static class WorldStateMapper
             InTransit:                r.InTransit is { } cv
                 ? new CaravanDto(cv.MerchantId.Value, TileKey(cv.HomeTile), TileKey(cv.DestTile),
                                   cv.Resource, cv.Quantity, cv.DepartTick, cv.ArrivalTick)
-                : null))
+                : null,
+            LastEventId:              r.LastEventId.Value))
         .ToList();
 
     private static List<OrganizationDto> MapOrganizations(WorldState w) =>
@@ -179,6 +182,7 @@ internal static class WorldStateMapper
             TreasuryInsolvencyFlagged: o.TreasuryInsolvencyFlagged,
             IsExtinct:                 o.IsExtinct,
             VacatedByEventId:          o.VacatedByEventId.Value,
+            FoundingEventId:           o.FoundingEventId.Value,
             ReligionArchetypeId:       o.ReligionArchetypeId))
         .ToList();
 
@@ -260,6 +264,7 @@ internal static class WorldStateMapper
                 .ToDictionary(kv => kv.Key.Value.ToString(), kv => kv.Value),
             KnownAncestries: c.KnownAncestries.ToList(),
             WarDeclaredEvents: c.WarDeclaredEvents.ToDictionary(kv => kv.Key.Value.ToString(), kv => kv.Value.Value),
+            Causes: c.Causes.Entries.Select(e => new CauseEntryDto(e.Event.Value, (int)e.Category, e.Weight, e.Year)).ToList(),
             KnownSpecies:    c.KnownSpecies.ToList());
     }
 
@@ -346,7 +351,8 @@ internal static class WorldStateMapper
             LastDefectionTick: c.LastDefectionTick,
             Wealth: c.Wealth,
             LastPilgrimageYear: c.LastPilgrimageYear,
-            InfectionEventId: c.InfectionEventId.Value);
+            InfectionEventId: c.InfectionEventId.Value,
+            HarmEventId: c.HarmEventId.Value);
     }
 
     private static Tier2EntityDto MapTier2(Tier2Character c)
@@ -487,6 +493,7 @@ internal static class WorldStateMapper
                 TreasuryInsolvencyFlagged = odto.TreasuryInsolvencyFlagged,
                 IsExtinct = odto.IsExtinct,
                 VacatedByEventId = new EventId(odto.VacatedByEventId),
+                FoundingEventId  = new EventId(odto.FoundingEventId),
                 ReligionArchetypeId = odto.ReligionArchetypeId
             };
             foreach (var m in odto.Members)
@@ -596,6 +603,7 @@ internal static class WorldStateMapper
                     Status                   = (TradeRouteStatus)rdto.Status,
                     ConsecutiveCaravanLosses = rdto.ConsecutiveCaravanLosses,
                     SeveredSinceTick         = rdto.SeveredSinceTick,
+                    LastEventId              = new EventId(rdto.LastEventId),
                     InTransit                = rdto.InTransit is { } cv
                         ? new Caravan(new EntityId(cv.MerchantId), ParseTile(cv.HomeTile), ParseTile(cv.DestTile),
                                       cv.Resource, cv.Quantity, cv.DepartTick, cv.ArrivalTick)
@@ -631,6 +639,9 @@ internal static class WorldStateMapper
             }
 
         world.NextEventId = dto.NextEventId ?? 1;
+        world.HarshWinterEventId = new EventId(dto.HarshWinterEventId);
+        if (dto.OriginEvents != null)
+            foreach (var (k, v) in dto.OriginEvents) world.OriginEvents[k] = v;
 
         // Older saves have no counter; continue past the highest id they hold.
         world.NextArtifactId = dto.NextArtifactId
@@ -704,6 +715,9 @@ internal static class WorldStateMapper
             civ.WarBattleWins[new CivId(int.Parse(kv.Key))] = kv.Value;
 
         // M17 17.1 — first contact
+        if (dto.Causes is not null)
+            foreach (var e in dto.Causes)
+                civ.Causes.Restore(new CauseEntry(new EventId(e.Event), (CauseCategory)e.Category, e.Weight, e.Year));
         if (dto.WarDeclaredEvents is not null)
             foreach (var kv in dto.WarDeclaredEvents) civ.WarDeclaredEvents[new CivId(int.Parse(kv.Key))] = new EventId(kv.Value);
         if (dto.KnownAncestries is not null)
@@ -747,6 +761,7 @@ internal static class WorldStateMapper
         character.IsInfected          = d.IsInfected;
         character.InfectedSinceYear   = d.InfectedSinceYear;
         character.InfectionEventId    = new EventId(d.InfectionEventId);
+        character.HarmEventId         = new EventId(d.HarmEventId);
         character.Wellbeing           = d.Wellbeing;
         character.TicksInCurrentTile  = d.TicksInCurrentTile;
         character.LastCreateCompletedTick   = d.LastCreateCompletedTick;

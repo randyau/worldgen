@@ -73,6 +73,9 @@ public sealed class Organization
     /// </summary>
     public EventId VacatedByEventId { get; internal set; }
 
+    /// <summary>The event that founded this organization (religions), cited by what follows from its existence.</summary>
+    public EventId FoundingEventId { get; internal set; }
+
     /// <summary>
     /// M15 — the ReligionArchetypeConfig.Id this Organization was founded from (Religion kind
     /// only, "" otherwise). Denormalized here rather than re-derived, same precedent as

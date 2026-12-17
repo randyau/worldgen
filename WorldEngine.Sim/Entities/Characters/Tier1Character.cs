@@ -52,6 +52,8 @@ public sealed class Tier1Character : SimEntity
     public int  InfectedSinceYear { get; internal set; }
     /// <summary>The outbreak event this character caught the disease from; cited if it kills them.</summary>
     public EventId InfectionEventId { get; internal set; }
+    /// <summary>The most recent event that harmed this character (a beast attack, a lost expedition); a death cites it.</summary>
+    public EventId HarmEventId { get; internal set; }
 
     // Emotional state — continuous wellbeing score: -1 (spiraling) … +1 (flourishing)
     public float Wellbeing { get; internal set; }

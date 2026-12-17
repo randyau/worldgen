@@ -23,20 +23,24 @@ public static partial class CivTracker
             origin, parentCivId, parentCivName));
         pending.Add(new PendingEvent(EventType.CivilizationFounded, civ.CapitalTile, null, payload,
             new[] { founder.Id.Value },
-            ActorId: founder.Id.Value, ActorName: founder.Identity.Name, CivId: civ.Id.Value));
+            ActorId: founder.Id.Value, ActorName: founder.Identity.Name, CivId: civ.Id.Value)
+            .CausedByOrNatural(origin == "Splinter" && parentCivId is { } parent
+                    ? world.TopCause(new CivId((int)parent)) : default, CauseKind.Consequence)); // natural for a people settling
     }
 
-    private static void FireSettlementFounded(
-        SettlementStub stub, Tier1Character founder, WorldState world, List<PendingEvent> pending)
+    private static PendingEvent BuildSettlementFounded(
+        SettlementStub stub, Tier1Character founder, WorldState world)
     {
+        var foundGoal = founder.Goals.FirstOrDefault(g => g.Type == GoalType.FoundCity);
         var payload = JsonSerializer.Serialize(new SettlementFoundedPayload(
             founder.Id.Value, founder.Identity.Name,
             stub.CivId.Value, world.Civilizations.TryGetValue(stub.CivId, out var c) ? c.Name : "",
             stub.Population));
-        pending.Add(new PendingEvent(EventType.SettlementFounded, stub.Tile, null, payload,
+        return new PendingEvent(EventType.SettlementFounded, stub.Tile, null, payload,
             new[] { founder.Id.Value },
             ActorId: founder.Id.Value, ActorName: founder.Identity.Name,
-            CivId: stub.CivId.Value, SettlementName: stub.Name));
+            CivId: stub.CivId.Value, SettlementName: stub.Name)
+            .CausedByOrNatural(foundGoal?.FormedEventId ?? default, CauseKind.Ambition).Anchored(world);
     }
 
     private static string GenerateSettlementName(

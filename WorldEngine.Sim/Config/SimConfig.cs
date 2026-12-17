@@ -28,6 +28,7 @@ public class SimConfig
     public SeafaringConfig       Seafaring       { get; set; } = new();
     public FamilyConfig          Family          { get; set; } = new();
     public DebtConfig            Debt            { get; set; } = new();
+    public CauseLedgerConfig     CauseLedger     { get; set; } = new();
     public FearConfig            Fear            { get; set; } = new();
     public DefectionConfig       Defection       { get; set; } = new();
     public EconomyConfig         Economy         { get; set; } = new();

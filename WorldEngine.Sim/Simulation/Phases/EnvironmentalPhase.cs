@@ -626,7 +626,9 @@ public sealed class EnvironmentalPhase
         if (roll >= dcfg.HarshWinterProbabilityPerYear) return;
 
         world.HarshWinterTicksRemaining = dcfg.HarshWinterDurationTicks;
-        pending.Add(new PendingEvent(EventType.HarshWinterBegan, null, null, "{}"));
+        var winter = new PendingEvent(EventType.HarshWinterBegan, null, null, "{}").Anchored(world);
+        world.HarshWinterEventId = winter.Id!.Value;
+        pending.Add(winter);
     }
 
     private static void TickDownHarshWinter(WorldState world)
@@ -677,7 +679,8 @@ public sealed class EnvironmentalPhase
         if (newHealth <= 0)
         {
             world.Settlements.Remove(coord);
-            int timesSettled = CivTracker.RegisterRuin(coord, settlement, "disaster", world, pending);
+            world.PushCause(settlement.CivId, CauseCategory.Disaster, origin);
+            int timesSettled = CivTracker.RegisterRuin(coord, settlement, "disaster", world, pending, origin);
             pending.Add(new PendingEvent(EventType.SettlementDestroyed, coord, null,
                 JsonSerializer.Serialize(new SettlementDestroyedByDisasterPayload(type.ToString(), timesSettled)),
                 CivId: settlement.CivId.Value, SettlementName: settlement.Name)
@@ -686,6 +689,7 @@ public sealed class EnvironmentalPhase
         else
         {
             world.Settlements[coord] = settlement with { Health = newHealth };
+            world.PushCause(settlement.CivId, CauseCategory.Disaster, origin);
             pending.Add(new PendingEvent(EventType.SettlementDamagedByDisaster, coord, null,
                 JsonSerializer.Serialize(new SettlementDamagedByDisasterPayload(type.ToString(), settlementDamageBase, newHealth)),
                 CivId: settlement.CivId.Value, SettlementName: settlement.Name)

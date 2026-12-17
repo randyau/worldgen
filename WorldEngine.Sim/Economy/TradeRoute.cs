@@ -62,6 +62,9 @@ public sealed class TradeRoute
     public TradeRouteStatus Status { get; internal set; } = TradeRouteStatus.Active;
     public int FormedYear { get; internal set; }
 
+    /// <summary>The route's most recent recorded event (formed, raided, severed, reopened); the next one cites it.</summary>
+    public EventId LastEventId { get; internal set; }
+
     /// <summary>Consecutive lost caravans (any cause — war interception, disaster, piracy) since
     /// the last successful arrival. Reset to 0 on any successful delivery. Reaching
     /// EconomyConfig.TradeRouteSeverThreshold severs the route (cause "losses").</summary>

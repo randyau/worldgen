@@ -216,7 +216,7 @@ public sealed class PopulationDynamicsPhase
                 specialist.Id.Value, name, role.ToString(), pop, threshold));
             pending.Add(new PendingEvent(EventType.AppointedToRole, tile, null, payload,
                 new[] { specialist.Id.Value },
-                ActorId: specialist.Id.Value, ActorName: name));
+                ActorId: specialist.Id.Value, ActorName: name).Natural()); // the settlement outgrew its need for the role
 
             currentThresh = threshold;
         }
@@ -232,7 +232,8 @@ public sealed class PopulationDynamicsPhase
 
         // Attribute cause: low health at death implies war damage rather than natural abandonment
         string cause = stub.Health < world.SimConfig.Settlement.MaxHealth / 2 ? "war_damage" : "abandoned";
-        int timesSettled = CivTracker.RegisterRuin(tile, stub, cause, world, pending);
+        var abandonId = world.ReserveEventId(); // cited by the ruin's territory and artifact events
+        int timesSettled = CivTracker.RegisterRuin(tile, stub, cause, world, pending, abandonId);
 
         var payload = JsonSerializer.Serialize(new SettlementAbandonedPayload(
             stub.FounderId.Value, stub.FoundedYear, timesSettled, stub.Population));
@@ -240,7 +241,10 @@ public sealed class PopulationDynamicsPhase
             new[] { stub.FounderId.Value },
             ActorId: stub.FounderId.Value,
             CivId: stub.CivId.Value, SettlementName: stub.Name)
-            .CausedBy(stub.IsInfected ? stub.InfectionEventId : default, CauseKind.Desperation));
+            .CausedByOrNatural(stub.IsInfected ? stub.InfectionEventId
+                : world.TopCause(stub.CivId, CauseCategory.Famine, CauseCategory.WarLoss, CauseCategory.Plague),
+                CauseKind.Desperation)
+            with { Id = abandonId, IsCauseAnchor = true });
     }
 
     // ─── Annual disease checks ────────────────────────────────────────────────
@@ -343,8 +347,14 @@ public sealed class PopulationDynamicsPhase
                 CivId: stub.CivId.Value, SettlementName: stub.Name).Anchored(world);
             if (infectionSource.TryGetValue(coord, out var sourceOutbreak))
                 outbreak = outbreak.CausedBy(sourceOutbreak, CauseKind.Consequence);
-            else if (!ctx.InWar && !ctx.InFamine)
-                outbreak = outbreak.Natural(); // a chance outbreak; war and famine causes come with the cause ledger
+            else if (ctx.InFamine && world.TopCause(stub.CivId, CauseCategory.Famine) is { Value: > 0 } famine)
+                outbreak = outbreak.CausedBy(famine, CauseKind.Consequence);
+            else if (ctx.InWar && world.Civilizations.TryGetValue(stub.CivId, out var warCiv)
+                     && warCiv.WarDeclaredEvents.Values.FirstOrDefault() is { Value: > 0 } warEvt)
+                outbreak = outbreak.CausedBy(warEvt, CauseKind.Consequence);
+            else
+                outbreak = outbreak.Natural(); // a chance outbreak with nothing in the civ's recent past behind it
+            world.PushCause(stub.CivId, CauseCategory.Plague, outbreak.Id!.Value);
             pending.Add(outbreak);
             world.Settlements[coord] = stub with { IsInfected = true, InfectedSinceYear = year, InfectionEventId = outbreak.Id!.Value };
         }

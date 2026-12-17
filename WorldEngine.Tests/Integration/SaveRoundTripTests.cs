@@ -97,6 +97,22 @@ public class SaveRoundTripTests
     }
 
     [Fact]
+    public void ReloadedWorld_KeepsCauseLedgerOriginsAndWinter()
+    {
+        var world = BuildHistory();
+        var civ = world.Civilizations.Values.First();
+        world.PushCause(civ.Id, WorldEngine.Sim.Civilizations.CauseCategory.Famine, new EventId(55));
+        world.SetOrigin(OriginKind.Rivalry, new EntityId(3), new EntityId(9), new EventId(66));
+        world.HarshWinterEventId = new EventId(77);
+
+        var loaded = Reload(world);
+
+        loaded.Civilizations[civ.Id].Causes.Entries.Should().ContainSingle(e => e.Event.Value == 55);
+        loaded.GetOrigin(OriginKind.Rivalry, new EntityId(9), new EntityId(3)).Value.Should().Be(66);
+        loaded.HarshWinterEventId.Value.Should().Be(77);
+    }
+
+    [Fact]
     public void ReloadedWorld_SavesIdentically_AndKeepsTileChanges()
     {
         var world = BuildHistory();

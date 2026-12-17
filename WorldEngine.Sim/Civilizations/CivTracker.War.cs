@@ -65,7 +65,8 @@ public static partial class CivTracker
                 actor.CivId.IsValid ? actor.CivId.Value : 0, warTargetCivId.Value, broken));
             pending.Add(new PendingEvent(EventType.OathBroken, actor.Location, null, payload,
                 new[] { actor.Id.Value }, new[] { creditor.Id.Value },
-                ActorId: actor.Id.Value, ActorName: actor.Identity.Name));
+                ActorId: actor.Id.Value, ActorName: actor.Identity.Name)
+                .CausedBy(world.GetOrigin(OriginKind.Debt, actor.Id, creditor.Id), CauseKind.Obligation));
         }
     }
 
@@ -151,7 +152,21 @@ public static partial class CivTracker
         var warEvent = new PendingEvent(EventType.WarDeclared, eventTile, null, payload,
             warEntityIds, warSecondaryIds,
             ActorId: declCiv.RulerId.Value, ActorName: declRuler?.Identity.Name ?? declCiv.Name,
-            CivId: declCiv.Id.Value).Anchored(world);
+            CivId: declCiv.Id.Value);
+        // Diffuse causes come from the ledger: what has been hurting the target (an opening) or the declarer (pressure).
+        warEvent = cause switch
+        {
+            WarCause.SuccessionCrisis => warEvent.CausedByOrNatural(
+                world.TopCause(targCiv.Id, CauseCategory.RulerDeath), CauseKind.Opportunity),
+            WarCause.WeakNeighbor => warEvent.CausedByOrNatural(
+                world.TopCause(targCiv.Id, CauseCategory.Plague, CauseCategory.Famine), CauseKind.Opportunity),
+            WarCause.ResourceShortage => warEvent.CausedByOrNatural(
+                world.TopCause(declCiv.Id, CauseCategory.Famine), CauseKind.Desperation),
+            WarCause.BorderTension => warEvent.CausedByOrNatural(
+                world.TopCause(declCiv.Id, CauseCategory.WarLoss), CauseKind.Retaliation),
+            _ => warEvent.Natural(), // a chance meeting of rulers
+        };
+        warEvent = warEvent.Anchored(world);
         pending.Add(warEvent);
         declCiv.WarDeclaredEvents[targCiv.Id] = warEvent.Id!.Value;
         targCiv.WarDeclaredEvents[declCiv.Id] = warEvent.Id!.Value;
@@ -335,6 +350,7 @@ public static partial class CivTracker
                             .CausedBy(battle, CauseKind.Consequence)
                             .Anchored(world);
                         pending.Add(conquest);
+                        world.PushCause(previousCivId, CauseCategory.WarLoss, conquest.Id!.Value);
 
                         // Conquest: transfer all artifacts held by the conquered settlement
                         TransferConquestArtifacts(world, pending, targetTile, civA.Id,
@@ -405,6 +421,7 @@ public static partial class CivTracker
         // Named defenders fight back: any living character of the defending civ at this tile
         // wounds the raider and may be wounded in return. Health damage carries to next tick.
         var cfg = world.SimConfig.Character;
+        Tier1Character? woundedDefender = null;
         foreach (var e in world.GetEntitiesAt(cmd.SettlementTile))
         {
             if (e is not Tier1Character defender || !defender.IsAlive) continue;
@@ -418,6 +435,7 @@ public static partial class CivTracker
 
             raider.Health   -= counterDamage;
             defender.Health -= raidDamageToChar;
+            woundedDefender = defender;
             defender.Skills  = defender.Skills with
                 { Combat = Math.Min(1f, defender.Skills.Combat + 0.01f) };
             break; // one named defender per raid
@@ -436,8 +454,14 @@ public static partial class CivTracker
             primaryIds, secondaryIds,
             ActorId: raider.Id.Value, ActorName: raider.Identity.Name,
             CivId: raider.CivId.IsValid ? raider.CivId.Value : 0,
-            SettlementName: settlement.Name).Anchored(world);
+            SettlementName: settlement.Name)
+            .CausedByOrNatural(raider.CivId.IsValid && world.Civilizations.TryGetValue(raider.CivId, out var raiderCiv)
+                && raiderCiv.WarDeclaredEvents.TryGetValue(settlement.CivId, out var raidWar) ? raidWar : default,
+                CauseKind.Consequence)
+            .Anchored(world);
         pending.Add(raidBattle);
+        raider.HarmEventId = raidBattle.Id!.Value;
+        if (woundedDefender != null) woundedDefender.HarmEventId = raidBattle.Id!.Value;
 
         if (newHealth <= 0)
         {
@@ -489,6 +513,7 @@ public static partial class CivTracker
                     CivId: raider.CivId.Value, SettlementName: settlement.Name)
                     .CausedBy(raidBattle, CauseKind.Consequence).Anchored(world);
                 pending.Add(raidConquest);
+                world.PushCause(previousCivId, CauseCategory.WarLoss, raidConquest.Id!.Value);
 
                 // Conquest: transfer all artifacts held by the conquered settlement to the raider's civ
                 if (raider.CivId.IsValid)
@@ -509,7 +534,7 @@ public static partial class CivTracker
             else
             {
                 world.Settlements.Remove(cmd.SettlementTile);
-                int timesSettled = RegisterRuin(cmd.SettlementTile, settlement, "destroyed", world, pending);
+                int timesSettled = RegisterRuin(cmd.SettlementTile, settlement, "destroyed", world, pending, raidBattle.Id!.Value);
                 pending.Add(new PendingEvent(EventType.SettlementDestroyed, cmd.SettlementTile, null,
                     JsonSerializer.Serialize(new SettlementDestroyedPayload(
                         settlement.FounderId.Value, raider.Id.Value, raider.Identity.Name, timesSettled)),

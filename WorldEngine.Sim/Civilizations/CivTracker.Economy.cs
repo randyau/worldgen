@@ -108,7 +108,9 @@ public static partial class CivTracker
                 var payload = JsonSerializer.Serialize(new TreasuryInsolventPayload(
                     civ.Id.Value, civ.Name, org.Treasury));
                 pending.Add(new PendingEvent(EventType.TreasuryInsolvent, civ.CapitalTile, null,
-                    payload, CivId: civ.Id.Value));
+                    payload, CivId: civ.Id.Value)
+                    .CausedByOrNatural(world.TopCause(civ.Id, CauseCategory.WarLoss, CauseCategory.Famine),
+                        CauseKind.Consequence));
             }
             else
             {

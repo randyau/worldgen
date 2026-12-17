@@ -60,6 +60,9 @@ public sealed class Civilization
     /// <summary>The WarDeclared event of each active war, keyed by enemy. Battles and the peace cite it.</summary>
     public Dictionary<CivId, EventId> WarDeclaredEvents { get; } = [];
 
+    /// <summary>Recent hardships that diffuse events cite as their cause (M17.5).</summary>
+    public CauseLedger Causes { get; } = new();
+
     public bool IsAtWarWith(CivId other) => WarsAgainst.ContainsKey(other);
 
     /// <summary>

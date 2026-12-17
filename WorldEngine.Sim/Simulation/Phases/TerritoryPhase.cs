@@ -147,7 +147,8 @@ public sealed class TerritoryPhase
             civId.Value, civName, cityTile.X, cityTile.Y, claimed, ownedTiles.Count));
         pending.Add(new PendingEvent(EventType.TerritoryExpanded, cityTile, null, payload,
             CivId: civId.Value,
-            SettlementName: world.Settlements.TryGetValue(cityTile, out var s) ? s.Name : null));
+            SettlementName: world.Settlements.TryGetValue(cityTile, out var s) ? s.Name : null)
+            .Natural()); // tracks the city's population
     }
 
     // ─── Contraction ─────────────────────────────────────────────────────────
@@ -179,7 +180,8 @@ public sealed class TerritoryPhase
             releasable.Count, ownedTiles.Count, "population_decline"));
         pending.Add(new PendingEvent(EventType.TerritoryLost, cityTile, null, payload,
             CivId: civId.Value,
-            SettlementName: world.Settlements.TryGetValue(cityTile, out var s) ? s.Name : null));
+            SettlementName: world.Settlements.TryGetValue(cityTile, out var s) ? s.Name : null)
+            .Natural()); // tracks the city's population
     }
 
     private static float EuclideanDistSq(TileCoord a, TileCoord b)

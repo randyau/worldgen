@@ -109,7 +109,9 @@ public static class ArtifactPurchaseResolver
             fromDesc, ownerName, price));
         pending.Add(new PendingEvent(EventType.ArtifactPurchased, buyer.Location, null, payload,
             new[] { buyer.Id.Value },
-            ActorId: buyer.Id.Value, ActorName: buyer.Identity.Name));
+            ActorId: buyer.Id.Value, ActorName: buyer.Identity.Name)
+            .CausedByOrNatural(buyer.Goals.FirstOrDefault(g => g.Type == GoalType.CovetArtifact
+                && g.CovetedArtifactId == artifact.Id)?.FormedEventId ?? default, CauseKind.Opportunity));
 
         return true;
     }
