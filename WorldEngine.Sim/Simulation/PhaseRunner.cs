@@ -320,59 +320,8 @@ public sealed class PhaseRunner
         // Step 1: DB — single transaction writes events + causal edges + entity refs
         var inserted = _eventStore.BatchWriteAll(batch);
 
-        // Step 2: Update OriginEventId on matching ActiveDisasters (WorldState mutation, no DB)
-        UpdateActiveDisasterOrigins(world, batch, inserted);
-
-        // Step 3: Cache (ALWAYS after DB)
+        // Step 2: Cache (ALWAYS after DB)
         foreach (var ev in inserted)
             _eventCache.Add(ev);
-    }
-
-    private static void UpdateActiveDisasterOrigins(
-        WorldState world,
-        List<(PendingEvent pe, SimEvent ev)> batch,
-        IReadOnlyList<SimEvent> inserted)
-    {
-        for (int i = 0; i < batch.Count && i < inserted.Count; i++)
-        {
-            var (pe, _) = batch[i];
-            var realEv = inserted[i];
-
-            // Drought events have no Location but track ActiveDroughts.
-            if (pe.Type == EventType.DroughtBegan)
-            {
-                for (int d = 0; d < world.ActiveDroughts.Count; d++)
-                {
-                    if (world.ActiveDroughts[d].OriginEventId.Value == 0)
-                    {
-                        world.ActiveDroughts[d] = world.ActiveDroughts[d] with { OriginEventId = realEv.Id };
-                        break;
-                    }
-                }
-                continue;
-            }
-
-            if (pe.Location is not { } coord) continue;
-
-            DisasterType? dType = pe.Type switch
-            {
-                EventType.VolcanicEruption   => DisasterType.VolcanicAsh,
-                EventType.EarthquakeOccurred => DisasterType.SeismicDamage,
-                EventType.WildfireOccurred   => DisasterType.Wildfire,
-                EventType.FloodOccurred      => DisasterType.Flood,
-                _                            => null
-            };
-            if (dType is null) continue;
-
-            if (!world.ActiveTileDisasters.TryGetValue(coord, out var disasters)) continue;
-            for (int d = 0; d < disasters.Count; d++)
-            {
-                if (disasters[d].Type == dType.Value && disasters[d].OriginEventId.Value == 0)
-                {
-                    disasters[d] = disasters[d] with { OriginEventId = realEv.Id };
-                    break;
-                }
-            }
-        }
     }
 }

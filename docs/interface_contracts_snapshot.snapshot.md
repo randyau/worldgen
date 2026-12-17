@@ -109,7 +109,8 @@ public sealed record SettlementStub(
     int  InfectedSinceYear = 0,                                 // year the current infection started
     float Unrest = 0f,                                          // S2: 0=content, 1=fully rebellious; drives secession
     string? Specialization = null,                              // M9 9.2: non-vital resource key this settlement specializes in
-    float SpecializationStrength = 0f)                          // M9 9.2: EMA confidence [0,1] in Specialization
+    float SpecializationStrength = 0f,                          // M9 9.2: EMA confidence [0,1] in Specialization
+    EventId InfectionEventId = default)                         // M17.5: the DiseaseOutbreak event behind the current infection
 ```
 
 ## SettlementSnapshot
@@ -294,4 +295,4 @@ public sealed record CharacterWatchSnapshot(
     IReadOnlyList<GoalWatchEntry> Goals);
 ```
 
-<!-- content-hash: b4d29d844d8054e3 -->
+<!-- content-hash: aa2a838adff4c306 -->

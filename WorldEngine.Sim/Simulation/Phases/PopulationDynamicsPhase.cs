@@ -239,7 +239,8 @@ public sealed class PopulationDynamicsPhase
         pending.Add(new PendingEvent(EventType.SettlementAbandoned, tile, null, payload,
             new[] { stub.FounderId.Value },
             ActorId: stub.FounderId.Value,
-            CivId: stub.CivId.Value, SettlementName: stub.Name));
+            CivId: stub.CivId.Value, SettlementName: stub.Name)
+            .CausedBy(stub.IsInfected ? stub.InfectionEventId : default, CauseKind.Desperation));
     }
 
     // ─── Annual disease checks ────────────────────────────────────────────────
@@ -256,6 +257,8 @@ public sealed class PopulationDynamicsPhase
         var toRecover   = new HashSet<TileCoord>();
         // D4: context factors for each new outbreak origin (spread infections default to 1/1/1)
         var infectionContext = new Dictionary<TileCoord, (float Density, float Contact, float Famine, bool InWar, bool InFamine)>();
+        // Which infected settlement each spread infection came from, so the new outbreak can cite it.
+        var infectionSource = new Dictionary<TileCoord, EventId>();
 
         foreach (var (coord, stub) in settlements)
         {
@@ -277,7 +280,7 @@ public sealed class PopulationDynamicsPhase
                     int dx = coord.X - nCoord.X, dy = coord.Y - nCoord.Y;
                     if (dx * dx + dy * dy > _cfg.DiseaseSpreadRadius * _cfg.DiseaseSpreadRadius) continue;
                     float roll = WorldRng.FloatAt(world.WorldSeed, year, nCoord.X * 31 + nCoord.Y, 1, S.PopDiseaseSpread);
-                    if (roll < _cfg.DiseaseSpreadChance) toInfect.Add(nCoord);
+                    if (roll < _cfg.DiseaseSpreadChance && toInfect.Add(nCoord)) infectionSource[nCoord] = stub.InfectionEventId;
                 }
             }
             else
@@ -326,11 +329,10 @@ public sealed class PopulationDynamicsPhase
         foreach (var coord in toInfect)
         {
             if (!world.Settlements.TryGetValue(coord, out var stub) || stub.IsInfected) continue;
-            world.Settlements[coord] = stub with { IsInfected = true, InfectedSinceYear = year };
             // D4: include structural context; spread infections have default factors (1.0/1.0/1.0)
             var ctx = infectionContext.TryGetValue(coord, out var c)
                 ? c : (Density: 1f, Contact: 1f, Famine: 1f, InWar: false, InFamine: false);
-            pending.Add(new PendingEvent(EventType.DiseaseOutbreak, coord, null,
+            var outbreak = new PendingEvent(EventType.DiseaseOutbreak, coord, null,
                 JsonSerializer.Serialize(new DiseaseOutbreakPayload(
                     stub.Population,
                     DensityFactor:  ctx.Density,
@@ -338,17 +340,24 @@ public sealed class PopulationDynamicsPhase
                     FamineFactor:   ctx.Famine,
                     InWar:          ctx.InWar,
                     InFamine:       ctx.InFamine)),
-                CivId: stub.CivId.Value, SettlementName: stub.Name));
+                CivId: stub.CivId.Value, SettlementName: stub.Name).Anchored(world);
+            if (infectionSource.TryGetValue(coord, out var sourceOutbreak))
+                outbreak = outbreak.CausedBy(sourceOutbreak, CauseKind.Consequence);
+            else if (!ctx.InWar && !ctx.InFamine)
+                outbreak = outbreak.Natural(); // a chance outbreak; war and famine causes come with the cause ledger
+            pending.Add(outbreak);
+            world.Settlements[coord] = stub with { IsInfected = true, InfectedSinceYear = year, InfectionEventId = outbreak.Id!.Value };
         }
 
         foreach (var coord in toRecover)
         {
             if (!world.Settlements.TryGetValue(coord, out var stub)) continue;
-            world.Settlements[coord] = stub with { IsInfected = false, InfectedSinceYear = 0 };
+            world.Settlements[coord] = stub with { IsInfected = false, InfectedSinceYear = 0, InfectionEventId = default };
             pending.Add(new PendingEvent(EventType.DiseaseRecovered, coord, null,
                 JsonSerializer.Serialize(new DiseaseRecoveredPayload(
                     stub.Population, year - stub.InfectedSinceYear)),
-                CivId: stub.CivId.Value, SettlementName: stub.Name));
+                CivId: stub.CivId.Value, SettlementName: stub.Name)
+                .CausedBy(stub.InfectionEventId, CauseKind.Consequence));
         }
     }
 

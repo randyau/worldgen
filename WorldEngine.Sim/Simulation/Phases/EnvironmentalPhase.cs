@@ -351,13 +351,14 @@ public sealed class EnvironmentalPhase
                 float roll = WorldRng.FloatAt(world.WorldSeed, world.CurrentTick, coord.X, coord.Y, DisasterSalts.VolcanicEruption);
                 float prob = dcfg.VolcanicEruptionProbabilityPerTick * world.VolcanicActivityMultiplier;
                 if (roll >= prob) continue;
-                AddDisaster(world, coord, new ActiveDisaster(DisasterType.VolcanicAsh, dcfg.VolcanicAshIntensity, dcfg.VolcanicAshDurationTicks, new EventId(0)),
+                var eruption = new PendingEvent(EventType.VolcanicEruption, coord, null,
+                    JsonSerializer.Serialize(new DisasterPayload(dcfg.VolcanicAshIntensity))).Anchored(world);
+                pending.Add(eruption);
+                AddDisaster(world, coord, new ActiveDisaster(DisasterType.VolcanicAsh, dcfg.VolcanicAshIntensity, dcfg.VolcanicAshDurationTicks, eruption.Id!.Value),
                     pending, dcfg.VolcanicEruptionSettlementDamage);
                 world.VolcanicActivityMultiplier = MathF.Min(
                     world.VolcanicActivityMultiplier + dcfg.VolcanicActivityBoost,
                     dcfg.VolcanicActivityMultiplierCap);
-                pending.Add(new PendingEvent(EventType.VolcanicEruption, coord, null,
-                    JsonSerializer.Serialize(new DisasterPayload(dcfg.VolcanicAshIntensity))));
             }
         }
     }
@@ -374,10 +375,11 @@ public sealed class EnvironmentalPhase
                 if ((BiomeType)tile.BiomeType is BiomeType.Ocean or BiomeType.CoastalWater) continue;
                 float roll = WorldRng.FloatAt(world.WorldSeed, world.CurrentTick, coord.X, coord.Y, DisasterSalts.Earthquake);
                 if (roll >= dcfg.EarthquakeProbabilityPerTick) continue;
-                AddDisaster(world, coord, new ActiveDisaster(DisasterType.SeismicDamage, dcfg.EarthquakeIntensity, dcfg.EarthquakeDecayTicks, new EventId(0)),
+                var quake = new PendingEvent(EventType.EarthquakeOccurred, coord, null,
+                    JsonSerializer.Serialize(new DisasterPayload(dcfg.EarthquakeIntensity))).Anchored(world);
+                pending.Add(quake);
+                AddDisaster(world, coord, new ActiveDisaster(DisasterType.SeismicDamage, dcfg.EarthquakeIntensity, dcfg.EarthquakeDecayTicks, quake.Id!.Value),
                     pending, dcfg.EarthquakeSettlementDamage);
-                pending.Add(new PendingEvent(EventType.EarthquakeOccurred, coord, null,
-                    JsonSerializer.Serialize(new DisasterPayload(dcfg.EarthquakeIntensity))));
             }
         }
     }
@@ -405,10 +407,11 @@ public sealed class EnvironmentalPhase
 
                 float roll = WorldRng.FloatAt(world.WorldSeed, world.CurrentTick, coord.X, coord.Y, DisasterSalts.Wildfire);
                 if (roll >= prob) continue;
-                AddDisaster(world, coord, new ActiveDisaster(DisasterType.Wildfire, dcfg.WildfireIntensity, dcfg.WildfireMaxTicks, new EventId(0)),
+                var fire = new PendingEvent(EventType.WildfireOccurred, coord, null,
+                    JsonSerializer.Serialize(new DisasterPayload(dcfg.WildfireIntensity))).Anchored(world);
+                pending.Add(fire);
+                AddDisaster(world, coord, new ActiveDisaster(DisasterType.Wildfire, dcfg.WildfireIntensity, dcfg.WildfireMaxTicks, fire.Id!.Value),
                     pending, dcfg.WildfireSettlementDamage);
-                pending.Add(new PendingEvent(EventType.WildfireOccurred, coord, null,
-                    JsonSerializer.Serialize(new DisasterPayload(dcfg.WildfireIntensity))));
             }
         }
 
@@ -434,9 +437,10 @@ public sealed class EnvironmentalPhase
 
                 float roll = WorldRng.FloatAt(world.WorldSeed, world.CurrentTick, nb.X, nb.Y, DisasterSalts.WildfireSpread);
                 if (roll >= dcfg.WildfireSpreadProbabilityPerTick) continue;
-                AddDisaster(world, nb, new ActiveDisaster(DisasterType.Wildfire, dcfg.WildfireIntensity, dcfg.WildfireMaxTicks, new EventId(0)),
-                    pending, dcfg.WildfireSettlementDamage);
                 // No new PendingEvent for spread — shares root fire's causal chain
+                var sourceFire = world.ActiveTileDisasters[coord].First(d => d.Type == DisasterType.Wildfire);
+                AddDisaster(world, nb, new ActiveDisaster(DisasterType.Wildfire, dcfg.WildfireIntensity, dcfg.WildfireMaxTicks, sourceFire.OriginEventId),
+                    pending, dcfg.WildfireSettlementDamage);
             }
         }
     }
@@ -461,17 +465,18 @@ public sealed class EnvironmentalPhase
                 float roll = WorldRng.FloatAt(world.WorldSeed, world.CurrentTick, coord.X, coord.Y, DisasterSalts.Flood);
                 if (roll >= prob) continue;
 
-                AddDisaster(world, coord, new ActiveDisaster(DisasterType.Flood, dcfg.FloodOriginIntensity, dcfg.FloodOriginTicks, new EventId(0)),
+                var flood = new PendingEvent(EventType.FloodOccurred, coord, null,
+                    JsonSerializer.Serialize(new DisasterPayload(dcfg.FloodOriginIntensity))).Anchored(world);
+                pending.Add(flood);
+                AddDisaster(world, coord, new ActiveDisaster(DisasterType.Flood, dcfg.FloodOriginIntensity, dcfg.FloodOriginTicks, flood.Id!.Value),
                     pending, dcfg.FloodSettlementDamage);
-                pending.Add(new PendingEvent(EventType.FloodOccurred, coord, null,
-                    JsonSerializer.Serialize(new DisasterPayload(dcfg.FloodOriginIntensity))));
 
                 foreach (var nb in world.GetTilesInRadius(coord, dcfg.FloodSpreadRadius))
                 {
                     if (nb == coord) continue;
                     var nbTile = world.TileGrid.GetTile(nb);
                     if ((BiomeType)nbTile.BiomeType is BiomeType.Ocean or BiomeType.CoastalWater) continue;
-                    AddDisaster(world, nb, new ActiveDisaster(DisasterType.Flood, dcfg.FloodSpreadIntensity, dcfg.FloodSpreadTicks, new EventId(0)),
+                    AddDisaster(world, nb, new ActiveDisaster(DisasterType.Flood, dcfg.FloodSpreadIntensity, dcfg.FloodSpreadTicks, flood.Id!.Value),
                         pending, dcfg.FloodSettlementDamage);
                 }
             }
@@ -526,7 +531,8 @@ public sealed class EnvironmentalPhase
             if (d.SeasonsRemaining <= 1)
             {
                 world.ActiveDroughts.RemoveAt(i);
-                pending.Add(new PendingEvent(EventType.DroughtEnded, null, d.OriginEventId, "{}"));
+                pending.Add(new PendingEvent(EventType.DroughtEnded, null, null, "{}")
+                    .CausedBy(d.OriginEventId, CauseKind.Consequence));
             }
             else
             {
@@ -561,8 +567,9 @@ public sealed class EnvironmentalPhase
                 int seasons = Math.Clamp(
                     dcfg.DroughtMinSeasons + (int)(roll / Math.Max(prob, 0.001f) * (dcfg.DroughtMaxSeasons - dcfg.DroughtMinSeasons)),
                     dcfg.DroughtMinSeasons, dcfg.DroughtMaxSeasons);
-                world.ActiveDroughts.Add(new ActiveDrought(latBand, biome, 0.7f, seasons, new EventId(0)));
-                pending.Add(new PendingEvent(EventType.DroughtBegan, null, null, "{}"));
+                var drought = new PendingEvent(EventType.DroughtBegan, null, null, "{}").Anchored(world);
+                pending.Add(drought);
+                world.ActiveDroughts.Add(new ActiveDrought(latBand, biome, 0.7f, seasons, drought.Id!.Value));
             }
         }
     }
@@ -585,12 +592,13 @@ public sealed class EnvironmentalPhase
             if (roll >= dcfg.BlightProbabilityPerYear) continue;
 
             // No settlement-Health damage — blight's toll is food/fertility, not structural.
-            AddDisaster(world, tile,
-                new ActiveDisaster(DisasterType.Blight, dcfg.BlightIntensity, dcfg.BlightDurationTicks, new EventId(0)),
-                pending, settlementDamageBase: 0);
-            pending.Add(new PendingEvent(EventType.BlightBegan, tile, null,
+            var blight = new PendingEvent(EventType.BlightBegan, tile, null,
                 JsonSerializer.Serialize(new DisasterPayload(dcfg.BlightIntensity)),
-                CivId: stub.CivId.Value, SettlementName: stub.Name));
+                CivId: stub.CivId.Value, SettlementName: stub.Name).Anchored(world);
+            pending.Add(blight);
+            AddDisaster(world, tile,
+                new ActiveDisaster(DisasterType.Blight, dcfg.BlightIntensity, dcfg.BlightDurationTicks, blight.Id!.Value),
+                pending, settlementDamageBase: 0);
 
             if (stub.ResourceStores is { Count: > 0 } stores && stores.TryGetValue("food", out float foodStore) && foodStore > 0)
             {
@@ -638,14 +646,14 @@ public sealed class EnvironmentalPhase
         tile.DynFlags |= TileDynFlags.HasActiveDisaster;
         world.TileGrid.SetTile(coord, tile);
 
-        ApplyDisasterConsequences(world, coord, disaster.Type, settlementDamageBase, pending);
+        ApplyDisasterConsequences(world, coord, disaster.Type, disaster.OriginEventId, settlementDamageBase, pending);
     }
 
     // M16 16.0 — settlement/improvement consequences applied once at disaster onset (ignition/
     // spread-onset), reusing the same Health-damage/RegisterRuin substrate as war-raid damage
     // so disasters get the same multi-year recovery arc for free.
     private void ApplyDisasterConsequences(
-        WorldState world, TileCoord coord, DisasterType type, int settlementDamageBase, List<PendingEvent> pending)
+        WorldState world, TileCoord coord, DisasterType type, EventId origin, int settlementDamageBase, List<PendingEvent> pending)
     {
         var dcfg = _cfg.Disasters;
 
@@ -657,7 +665,8 @@ public sealed class EnvironmentalPhase
                 world.ImprovementMap.Remove(coord);
                 pending.Add(new PendingEvent(EventType.ImprovementDestroyed, coord, null,
                     JsonSerializer.Serialize(new ImprovementDestroyedPayload(improvement.Type.ToString(), type.ToString())),
-                    new[] { improvement.BuilderId.Value }));
+                    new[] { improvement.BuilderId.Value })
+                    .CausedBy(origin, CauseKind.Consequence));
             }
         }
 
@@ -671,14 +680,16 @@ public sealed class EnvironmentalPhase
             int timesSettled = CivTracker.RegisterRuin(coord, settlement, "disaster", world, pending);
             pending.Add(new PendingEvent(EventType.SettlementDestroyed, coord, null,
                 JsonSerializer.Serialize(new SettlementDestroyedByDisasterPayload(type.ToString(), timesSettled)),
-                CivId: settlement.CivId.Value, SettlementName: settlement.Name));
+                CivId: settlement.CivId.Value, SettlementName: settlement.Name)
+                .CausedBy(origin, CauseKind.Consequence));
         }
         else
         {
             world.Settlements[coord] = settlement with { Health = newHealth };
             pending.Add(new PendingEvent(EventType.SettlementDamagedByDisaster, coord, null,
                 JsonSerializer.Serialize(new SettlementDamagedByDisasterPayload(type.ToString(), settlementDamageBase, newHealth)),
-                CivId: settlement.CivId.Value, SettlementName: settlement.Name));
+                CivId: settlement.CivId.Value, SettlementName: settlement.Name)
+                .CausedBy(origin, CauseKind.Consequence));
         }
     }
 

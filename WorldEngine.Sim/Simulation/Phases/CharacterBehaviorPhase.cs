@@ -494,6 +494,7 @@ public sealed class CharacterBehaviorPhase
             new[] { c.Id.Value },
             ActorId: c.Id.Value, ActorName: c.Identity.Name);
         if (cause == "old age") died = died.Natural();
+        else if (cause == "disease") died = died.CausedBy(c.InfectionEventId, CauseKind.Consequence);
         died = died.Anchored(world);
         pending.Add(died);
 
@@ -975,6 +976,7 @@ public sealed class CharacterBehaviorPhase
             {
                 c.IsInfected      = true;
                 c.InfectedSinceYear = world.CurrentYear;
+                c.InfectionEventId = stub!.InfectionEventId;
             }
         }
 

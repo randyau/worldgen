@@ -32,9 +32,6 @@ public sealed class CauseCoverageTests(ITestOutputHelper output)
     private static readonly HashSet<EventType> NotYetWired =
     [
         EventType.TerritoryLost,
-        EventType.DroughtEnded,
-        EventType.ImprovementDestroyed,
-        EventType.SettlementDamagedByDisaster,
         EventType.BeastAwakened,
         EventType.BeastDied,
         EventType.BeastSlain,
@@ -72,9 +69,7 @@ public sealed class CauseCoverageTests(ITestOutputHelper output)
         EventType.CivSplintered,
         EventType.SettlementGrew,
         EventType.SettlementShrank,
-        EventType.SettlementAbandoned,
         EventType.DiseaseOutbreak,
-        EventType.DiseaseRecovered,
         EventType.WildlifeRaid,
         EventType.SuccessionCrisis,
         EventType.AppointedToRole,
@@ -119,6 +114,7 @@ public sealed class CauseCoverageTests(ITestOutputHelper output)
     /// <summary>Types wired at some sites but not others; exempt from both checks, with the reason.</summary>
     private static readonly Dictionary<EventType, string> PartlyWired = new()
     {
+        [EventType.SettlementAbandoned] = "only an infected settlement cites its outbreak; starvation and war abandonments need the cause ledger (Phase 3)",
         [EventType.CharacterDied] = "only old-age deaths are marked Natural; deaths from wounds, disease, starvation, winter and expeditions need the event that harmed the character (Phase 2)",
         [EventType.BattleOccurred] = "war campaign battles cite their declaration; raids by a single character still need the raid's own cause (Phase 2)"
     };
@@ -160,6 +156,7 @@ public sealed class CauseCoverageTests(ITestOutputHelper output)
             }
         }
 
+        foreach (var f in failures) output.WriteLine("FAILURE " + f);
         failures.Should().BeEmpty("every event must name its cause, or its type must be a declared root");
     }
 

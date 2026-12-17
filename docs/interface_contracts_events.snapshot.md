@@ -92,7 +92,7 @@ public interface IHistoryQuery
 ```
 
 ## EventType
-**File:** `WorldEngine.Sim/Core/Enumerations.cs:127`  
+**File:** `WorldEngine.Sim/Core/Enumerations.cs:129`  
 **Kind:** `enum`
 
 ```csharp
@@ -279,4 +279,4 @@ public enum EventType
 }
 ```
 
-<!-- content-hash: 6314a9a6ec111aac -->
+<!-- content-hash: 1e781a87c6a5946c -->

@@ -275,7 +275,8 @@ internal static class WorldStateMapper
                 s.FertilityMultiplier, s.ConqueredYear, s.ConqueredFromCivId,
                 s.ResourceStores is null ? null : new Dictionary<string, float>(s.ResourceStores),
                 s.CarryingCapacity, s.IsColony, s.IsInfected, s.InfectedSinceYear,
-                s.SmoothedCapacity, s.Unrest, s.Specialization, s.SpecializationStrength);
+                s.SmoothedCapacity, s.Unrest, s.Specialization, s.SpecializationStrength,
+                s.InfectionEventId.Value);
         return result;
     }
 
@@ -344,7 +345,8 @@ internal static class WorldStateMapper
             LocalPositionKey: c.LocalPosition.HasValue ? LocalKey(c.LocalPosition.Value) : null,
             LastDefectionTick: c.LastDefectionTick,
             Wealth: c.Wealth,
-            LastPilgrimageYear: c.LastPilgrimageYear);
+            LastPilgrimageYear: c.LastPilgrimageYear,
+            InfectionEventId: c.InfectionEventId.Value);
     }
 
     private static Tier2EntityDto MapTier2(Tier2Character c)
@@ -506,7 +508,7 @@ internal static class WorldStateMapper
                 s.FertilityMultiplier, s.ConqueredYear, s.ConqueredFromCivId,
                 s.ResourceStores is null ? null : (IReadOnlyDictionary<string, float>)s.ResourceStores,
                 s.CarryingCapacity, s.SmoothedCapacity, s.IsColony, s.IsInfected, s.InfectedSinceYear,
-                s.Unrest, s.Specialization, s.SpecializationStrength);
+                s.Unrest, s.Specialization, s.SpecializationStrength, new EventId(s.InfectionEventId));
             world.Settlements[tile] = stub;
 
         }
@@ -743,6 +745,7 @@ internal static class WorldStateMapper
         character.Needs               = new NeedsVector(d.Needs[0], d.Needs[1], d.Needs[2], d.Needs[3], d.Needs[4], d.Needs[5], d.Needs[6]);
         character.IsInfected          = d.IsInfected;
         character.InfectedSinceYear   = d.InfectedSinceYear;
+        character.InfectionEventId    = new EventId(d.InfectionEventId);
         character.Wellbeing           = d.Wellbeing;
         character.TicksInCurrentTile  = d.TicksInCurrentTile;
         character.LastCreateCompletedTick   = d.LastCreateCompletedTick;

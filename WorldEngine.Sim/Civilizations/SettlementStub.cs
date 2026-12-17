@@ -31,7 +31,8 @@ public sealed record SettlementStub(
     int  InfectedSinceYear = 0,                                 // year the current infection started
     float Unrest = 0f,                                          // S2: 0=content, 1=fully rebellious; drives secession
     string? Specialization = null,                              // M9 9.2: non-vital resource key this settlement specializes in
-    float SpecializationStrength = 0f)                          // M9 9.2: EMA confidence [0,1] in Specialization
+    float SpecializationStrength = 0f,                          // M9 9.2: EMA confidence [0,1] in Specialization
+    EventId InfectionEventId = default)                         // M17.5: the DiseaseOutbreak event behind the current infection
                                            // vital (food, water): measured in seasons of supply; draws during deficit
                                            // wealth (gold, minerals, timber): raw accumulated units; no demand draw
 {

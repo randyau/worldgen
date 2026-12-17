@@ -211,7 +211,8 @@ public sealed record SettlementStubDto(
     float  SmoothedCapacity = 0f,   // EMA of food-derived capacity; 0 triggers re-init from raw on first tick
     float  Unrest = 0f,             // S2: settlement unrest scalar (0=content, 1=rebellious)
     string? Specialization = null,  // M9 9.2: non-vital resource key this settlement specializes in
-    float  SpecializationStrength = 0f); // M9 9.2: EMA confidence [0,1] in Specialization
+    float  SpecializationStrength = 0f,  // M9 9.2: EMA confidence [0,1] in Specialization
+    long   InfectionEventId = 0);        // M17.5: the outbreak event behind the current infection
 
 public sealed record RuinRecordDto(
     string Tile,
@@ -267,7 +268,9 @@ public sealed record Tier1EntityDto(
     // M14 14.0 — personal Wealth accumulator; see docs/phases/archive/m14_economy_independent_wealth.md.
     float  Wealth = 0f,
     // M15 15.4 — see docs/phases/archive/m15_religion_deepened.md.
-    int    LastPilgrimageYear = Cooldown.UnsetYear);
+    int    LastPilgrimageYear = Cooldown.UnsetYear,
+    // M17.5 — the outbreak event this character caught their disease from.
+    long   InfectionEventId = 0);
 
 public sealed record Tier2EntityDto(
     long   Id,

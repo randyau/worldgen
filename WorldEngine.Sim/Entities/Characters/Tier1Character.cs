@@ -50,6 +50,8 @@ public sealed class Tier1Character : SimEntity
     // Disease state — set by CharacterBehaviorPhase on exposure to infected settlements
     public bool IsInfected       { get; internal set; }
     public int  InfectedSinceYear { get; internal set; }
+    /// <summary>The outbreak event this character caught the disease from; cited if it kills them.</summary>
+    public EventId InfectionEventId { get; internal set; }
 
     // Emotional state — continuous wellbeing score: -1 (spiraling) … +1 (flourishing)
     public float Wellbeing { get; internal set; }
