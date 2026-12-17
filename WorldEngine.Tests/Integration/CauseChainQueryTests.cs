@@ -17,12 +17,12 @@ namespace WorldEngine.Tests.Integration;
 public sealed class CauseChainQueryTests(ITestOutputHelper output)
 {
     [Fact]
-    public void WhyQuery_WalksFromLateEventsBackToDeclaredRoots_AndConsequencesWalkForward()
+    public async Task WhyQuery_WalksFromLateEventsBackToDeclaredRoots_AndConsequencesWalkForward()
     {
         IdGenerator.ResetForTests();
         var cfg    = new WorldConfig { Seed = 42, WidthKm = 1000, HeightKm = 800, TileWidthKm = 10 };
         var simCfg = TestSimConfig.Default();
-        var world  = new WorldGenPipeline().RunFullAsync(cfg, simCfg).GetAwaiter().GetResult();
+        var world  = await new WorldGenPipeline().RunFullAsync(cfg, simCfg);
 
         using var store = new EventStore(":memory:");
         var beasts = BeastCatalogLoader.LoadOrCreateDefault();
