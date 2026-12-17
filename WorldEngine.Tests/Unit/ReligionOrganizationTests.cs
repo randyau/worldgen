@@ -162,6 +162,37 @@ public class ReligionOrganizationTests
         pending.Should().ContainSingle(e => e.Type == EventType.ReligionExtinct);
     }
 
+    [Fact]
+    public void Religion_WhoseLeaderLeft_GetsNewLeader_AndOnlyGoesExtinctWhenEmpty()
+    {
+        var world = WorldTestHelper.CreateSmallWorld(seed: 108);
+        var tile = WorldGenTestHelpers.FindLandTile(world);
+        var founder = WorldGenTestHelpers.SpawnAt(world, tile, 1L);
+        var follower = WorldGenTestHelpers.SpawnAt(world, tile, 2L);
+
+        var orgId = CivTracker.CreateOrganization(world, OrganizationKind.Religion, "Orphaned Faith", founder.Id, tile);
+        var org = world.Organizations[orgId];
+        OrganizationMembership.Join(founder, org, OrganizationRole.Leader, 1.0f);
+        OrganizationMembership.Join(follower, org, OrganizationRole.Member, 1.0f);
+        var phase = new CharacterBehaviorPhase(world.SimConfig);
+        var pending = new List<PendingEvent>();
+
+        OrganizationMembership.Leave(founder, org); // founder converts away, still alive
+        phase.FillVacantReligionSeats(world, pending);
+        CharacterBehaviorPhase.MarkExtinctReligions(world, pending);
+
+        org.LeaderId.Should().Be(follower.Id);
+        org.IsExtinct.Should().BeFalse();
+        pending.Should().ContainSingle(e => e.Type == EventType.ReligiousLeadershipTransferred);
+
+        OrganizationMembership.Leave(follower, org);
+        phase.FillVacantReligionSeats(world, pending);
+        CharacterBehaviorPhase.MarkExtinctReligions(world, pending);
+
+        org.IsExtinct.Should().BeTrue();
+        pending.Should().ContainSingle(e => e.Type == EventType.ReligiousLeadershipTransferred);
+    }
+
     // ─── 15.5 — live religion visibility in the watch snapshot ──────────────
 
     [Fact]

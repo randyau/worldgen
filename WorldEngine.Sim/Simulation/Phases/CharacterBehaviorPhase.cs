@@ -154,7 +154,9 @@ public sealed class CharacterBehaviorPhase
             CheckMarriageEstrangement(world, pending);
         }
 
-        // Last, so it sees this tick's deaths, conversions and schisms.
+        // Last, so they see this tick's deaths, conversions and schisms. Seats first: a religion
+        // is only extinct once there is nobody left to lead.
+        FillVacantReligionSeats(world, pending);
         MarkExtinctReligions(world, pending);
 
         return pending;
@@ -664,6 +666,38 @@ public sealed class CharacterBehaviorPhase
             payload(org, successor), new[] { deceased.Id.Value, successorId.Value.Value },
             ActorId: successorId.Value.Value, ActorName: successor.Identity.Name));
         return true;
+    }
+
+    /// <summary>
+    /// Gives every Religion whose leader is no longer a living member (died without an eligible
+    /// heir, converted away, seceded in a schism) a new one: the best-scoring living member by the
+    /// usual age-gated rule, else any living member at all, since a congregation of children still
+    /// needs someone to lead it. Religions with no living members are left for
+    /// <see cref="MarkExtinctReligions"/>.
+    /// </summary>
+    internal void FillVacantReligionSeats(WorldState world, List<PendingEvent> pending)
+    {
+        static float Score(Tier1Character m) => (m.Personality.Wonder + m.Skills.Piety) * 0.5f;
+        foreach (var org in world.Organizations.Values)
+        {
+            if (org.Kind != OrganizationKind.Religion || org.IsExtinct) continue;
+            if (org.Members.ContainsKey(org.LeaderId) && world.GetEntity(org.LeaderId) is { IsAlive: true }) continue;
+
+            var successorId = SuccessionResolver.SelectSuccessor(org, world, _cfg.MinRulerAgeSeasons, Score)
+                           ?? SuccessionResolver.SelectSuccessor(org, world, 0, Score);
+            if (successorId is not { } newLeaderId) continue;
+
+            var predecessor = world.GetEntity(org.LeaderId) as Tier1Character;
+            var successor = (Tier1Character)world.GetEntity(newLeaderId)!;
+            long predecessorId = org.LeaderId.Value;
+            org.LeaderId = newLeaderId;
+
+            pending.Add(new PendingEvent(EventType.ReligiousLeadershipTransferred, successor.Location, null,
+                JsonSerializer.Serialize(new ReligiousLeadershipTransferredPayload(
+                    org.Id.Value, org.Name, predecessorId, predecessor?.Identity.Name ?? "", newLeaderId.Value, successor.Identity.Name)),
+                new[] { predecessorId, newLeaderId.Value },
+                ActorId: newLeaderId.Value, ActorName: successor.Identity.Name));
+        }
     }
 
     /// <summary>
