@@ -336,6 +336,10 @@ settled, not before.
   default via `SeafaringConfig.OceanCrossingEnabled`. All four phases (11.0–11.3) shipped — see
   `docs/phases/archive/m11_water_crossings.md` for the full design rationale and
   `m11_phase0…3_*.md` for what shipped in each.
+- **Mechanic ideas backlog** — `docs/design_ideas_2026-12-16.md` holds 20 reviewed proposals
+  (cause recording, sagas, annals, place names, lairs, house feuds, renown, artifact histories,
+  holy sites, claims, prophecies, quests, refugees, knowledge, roads, perilous seas, tombs, cults)
+  with a ranked build order. Draw milestones from it; #1 cause recording is first.
 - **LLM prose generation** — V2 feature; hook only (per CLAUDE.md), no build.
 - **Magic as physical substrate** — V2; `MagicIntensity` stays a stored, behavior-free layer.
 - **Voxel rendering, plugin/code modding, multiplayer** — out of scope.
